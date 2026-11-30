@@ -29,4 +29,5 @@ urlpatterns = [
     path('api/v1/expenses/', include('expenses.urls')),
     path('api/v1/incomes/', include('incomes.urls')),
     path('api/v1/savings/', include('savings.urls')),
+    path('api/v1/entry-templates/', include('entry_templates.urls')),
 ]

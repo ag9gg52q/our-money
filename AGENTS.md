@@ -31,7 +31,7 @@ our-money/
 │   │   │                     #   api/v1/households/ → households.urls, api/v1/categories/ → categories.urls,
 │   │   │                     #   api/v1/ → subcategories.urls, api/v1/income-sources/ → income_sources.urls,
 │   │   │                     #   api/v1/expenses/ → expenses.urls, api/v1/incomes/ → incomes.urls,
-│   │   │                     #   api/v1/savings/ → savings.urls
+│   │   │                     #   api/v1/savings/ → savings.urls, api/v1/entry-templates/ → entry_templates.urls
 │   │   ├── asgi.py           # Entry point ASGI
 │   │   └── wsgi.py           # Entry point WSGI
 │   ├── core/                 # App comun: endpoint-ul de health
@@ -89,6 +89,15 @@ our-money/
 │   │   ├── views.py          # listă cu sumar + adăugare (GET, POST), editare + ștergere (PATCH, DELETE)
 │   │   ├── urls.py           # rutele /api/v1/savings/
 │   │   └── tests/            # teste pytest: model, API
+│   ├── entry_templates/      # Template-urile de cheltuieli și venituri
+│   │   ├── models.py         # EntryTemplate: tip (cheltuială / venit), nume unic pe tip; restul câmpurilor
+│   │   │                     #   opționale (persoană, sumă, notă; categorie, subcategorie, magazin / sursă de venit)
+│   │   ├── selectors.py      # household_entry_templates() cu filtru opțional pe tip
+│   │   ├── services.py       # create_/update_/delete_entry_template()
+│   │   ├── serializers.py    # validarea template-ului (izolare pe gospodărie, câmpuri potrivite tipului) + filtrul
+│   │   ├── views.py          # listă + adăugare (GET, POST), editare + ștergere (PATCH, DELETE); doar adminul modifică
+│   │   ├── urls.py           # rutele /api/v1/entry-templates/
+│   │   └── tests/            # teste pytest: model, serializer, API
 │   ├── households/           # Gospodării
 │   │   ├── models.py         # Household: id UUID, nume, cod de invitație unic
 │   │   ├── selectors.py      # household_members() — membrii gospodăriei, ordonați
@@ -165,6 +174,7 @@ our-money/
 | `ourmoney/expenses/views.py` | API-ul cheltuielilor `/api/v1/expenses/` (listă cu filtre și total, adăugare, editare, ștergere) și al datoriilor `/api/v1/expenses/debts/` (deschise, întoarcere, anulare) |
 | `ourmoney/incomes/views.py` | API-ul veniturilor `/api/v1/incomes/` (listă cu filtre și total, adăugare, editare, ștergere) |
 | `ourmoney/savings/views.py` | API-ul economiilor `/api/v1/savings/` (listă cu sold, adăugare, editare, ștergere — doar admin) |
+| `ourmoney/entry_templates/views.py` | API-ul template-urilor `/api/v1/entry-templates/` (listă cu filtru pe tip; adăugare, editare, ștergere — doar admin) |
 | `ourmoney/households/permissions.py` | Permisiunile pe gospodărie, folosite de API-urile datelor gospodăriei |
 | `pyproject.toml` | Regulile Ruff pentru backend |
 | `ourmoney/ourmoney/wsgi.py` / `asgi.py` | Entry points pentru servere de producție |

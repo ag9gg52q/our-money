@@ -2,9 +2,8 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-11-27 — datoriile la cheltuieli: API-ul (modelul `ExpenseDebt`, lista datoriilor
-> deschise, întoarcerea și anularea) și interfața (rândurile de datorii în ExpenseModal, eticheta „Datorie”,
-> popup-ul „Datorii deschise”).
+> Ultima actualizare: 2026-11-30 — template-urile de cheltuieli și venituri: API-ul (app-ul
+> `entry_templates`, modelul `EntryTemplate`); interfața urmează.
 
 ## Prezentare generală
 
@@ -18,7 +17,8 @@ Proiectul are două aplicații independente care comunică doar prin API REST:
   promovarea unui membru la admin, permisiunile pe gospodărie), `categories`
   (categoriile de cheltuieli ale gospodăriei), `subcategories` (subcategoriile fiecărei categorii) și
   `income_sources` (sursele de venit ale gospodăriei), `expenses` (cheltuielile gospodăriei),
-  `incomes` (veniturile gospodăriei) și `savings` (economiile gospodăriei, doar pentru admin).
+  `incomes` (veniturile gospodăriei), `savings` (economiile gospodăriei, doar pentru admin) și
+  `entry_templates` (template-urile care precompletează formularul de cheltuială sau de venit).
 - **Frontend** (`frontend/`): aplicație React + TypeScript construită cu Vite: autentificare
   (Login, Signup), rute protejate și direcționare după rol (`/start` pentru conturile fără rol,
   aplicația cu antet pentru cele cu rol), crearea / alăturarea la o gospodărie (modale pe `/start`),
@@ -61,7 +61,8 @@ our-money/
 │   │   │                          #   api/v1/income-sources/ → income_sources.urls,
 │   │   │                          #   api/v1/expenses/ → expenses.urls,
 │   │   │                          #   api/v1/incomes/ → incomes.urls,
-│   │   │                          #   api/v1/savings/ → savings.urls
+│   │   │                          #   api/v1/savings/ → savings.urls,
+│   │   │                          #   api/v1/entry-templates/ → entry_templates.urls
 │   │   ├── asgi.py
 │   │   └── wsgi.py
 │   ├── core/                      # App comun (cross-cutting)
@@ -197,6 +198,30 @@ our-money/
 │   │       ├── test_models.py     # depunere, retragere negativă, sumă 0 respinsă, ordonare, PROTECT, CASCADE
 │   │       └── test_api.py        # permisiuni (doar admin), sumar, sold negativ refuzat, adăugare, editare,
 │   │                              #   ștergere, izolare, CSRF, 405
+│   ├── entry_templates/           # Template-urile de cheltuieli și venituri
+│   │   ├── models.py              # EntryTemplate: id UUID, household (FK, CASCADE), kind (expense / income),
+│   │   │                          #   name (max 50, obligatoriu), apoi toate opționale: person (FK user),
+│   │   │                          #   amount (Decimal 12,2, null), note; doar cheltuială: category,
+│   │   │                          #   subcategory, store; doar venit: income_source. FK-urile opționale
+│   │   │                          #   SET_NULL; related_name='entry_templates'; ordonare după nume.
+│   │   │                          #   Constrângeri: nume unic pe (household, kind, Lower(name)); sumă null
+│   │   │                          #   sau > 0; câmpurile celuilalt tip goale (template_fields_match_kind)
+│   │   ├── selectors.py           # household_entry_templates(kind=None) + select_related pe toate FK-urile
+│   │   ├── services.py            # create_/update_/delete_entry_template()
+│   │   ├── serializers.py         # EntryTemplateSerializer: id-uri + *_name; '' → None la câmpurile opționale;
+│   │   │                          #   persoană / nomenclatoare doar din gospodărie, active (la editare se
+│   │   │                          #   pot păstra cele curente); kind read-only la editare; nume unic pe tip;
+│   │   │                          #   câmpurile celuilalt tip respinse pe câmp; subcategoria cere categoria
+│   │   │                          #   ei. EntryTemplateFilterSerializer: ?kind=
+│   │   ├── views.py               # EntryTemplateListView (GET, POST), EntryTemplateDetailView (PATCH, DELETE)
+│   │   │                          #   — IsHouseholdAdminOrReadOnly
+│   │   ├── urls.py                # '' (entry-template-list), '<uuid:pk>/' (entry-template-detail)
+│   │   ├── migrations/            # 0001_initial
+│   │   └── tests/
+│   │       ├── test_models.py     # câmpuri opționale, nume unic pe tip, sumă > 0, câmpuri pe tip, SET_NULL
+│   │       ├── test_serializers.py # validarea: tip, nume, câmpuri pe tip, subcategorie, izolare, dezactivate
+│   │       └── test_api.py        # permisiuni (admin scrie, membrii citesc), listă cu filtru, adăugare,
+│   │                              #   editare (kind ignorat), ștergere, izolare (404), CSRF
 │   ├── households/                # Gospodării
 │   │   ├── models.py              # Household: id UUID, name, invite_code unic (XXXX-XXXX), created_at;
 │   │   │                          #   generate_invite_code() cu `secrets`, fără 0/O/1/I/L
@@ -422,6 +447,7 @@ our-money/
 | `expenses` | Cheltuielile și datoriile | `Expense` al gospodăriei și `ExpenseDebt` (cine datorează o parte din cheltuială); API de listare cu filtre și total, adăugare, editare, ștergere, datorii deschise, întoarcerea și anularea unei datorii — pentru orice membru |
 | `incomes` | Veniturile | `Income` al gospodăriei; API de listare cu filtre (perioadă, persoană) și total, adăugare, editare, ștergere — pentru orice membru |
 | `savings` | Economiile | `SavingsEntry` al gospodăriei, cu sumă cu semn (depunere / retragere); API de listare cu sold, adăugare, editare, ștergere — doar pentru admin; soldul nu poate deveni negativ |
+| `entry_templates` | Template-urile | `EntryTemplate` al gospodăriei, de tip cheltuială sau venit, cu toate câmpurile de precompletare opționale; API de listare (cu filtru pe tip), adăugare, editare, ștergere — membrii citesc, doar adminul modifică |
 
 **Gospodării:** un user face parte din cel mult o gospodărie (`User.household`, `ForeignKey`).
 La ștergerea unei gospodării, membrii rămân fără gospodărie (`on_delete=SET_NULL`) și își pierd
@@ -467,6 +493,10 @@ rolul (signal-ul `pre_delete` din `households/signals.py`, care rulează la oric
 | POST | `/api/v1/savings/` | admin, cu CSRF | corp `{date, person, amount, note?}`; `201` mișcarea; `400` sumă 0, persoană din altă gospodărie sau `{amount: ["Soldul economiilor nu poate deveni negativ."]}` |
 | PATCH | `/api/v1/savings/<id>/` | admin, cu CSRF | oricare dintre câmpuri; `200` mișcarea; `400` sumă 0 sau sold negativ (sub `amount`); persoana curentă se poate păstra chiar dacă a plecat; `404` mișcarea altei gospodării |
 | DELETE | `/api/v1/savings/<id>/` | admin, cu CSRF | `204`; `400 {non_field_errors}` dacă soldul ar deveni negativ; `404` mișcarea altei gospodării |
+| GET | `/api/v1/entry-templates/` | membru al gospodăriei | parametru opțional `kind` (`expense` / `income`); `200 [{id, kind, name, person, person_name, amount, note, category, category_name, subcategory, subcategory_name, store, income_source, income_source_name}]` — câmpurile necompletate `null` (sau `""` la text), suma ca text cu 2 zecimale; ordonate după nume; `400` tip necunoscut |
+| POST | `/api/v1/entry-templates/` | admin, cu CSRF | corp `{kind, name, person?, amount?, note?, category?, subcategory?, store?, income_source?}` (`""` = necompletat); `201` template-ul; `400` nume duplicat pe același tip, sumă ≤ 0, câmpuri ale celuilalt tip, subcategorie fără categorie sau din altă categorie, persoană / nomenclator din altă gospodărie sau dezactivat; `403` membru |
+| PATCH | `/api/v1/entry-templates/<id>/` | admin, cu CSRF | oricare dintre câmpuri, mai puțin `kind` (ignorat — tipul nu se schimbă); `200` template-ul; aceleași reguli ca la POST; nomenclatoarele curente se pot păstra chiar dacă sunt dezactivate; `404` template-ul altei gospodării |
+| DELETE | `/api/v1/entry-templates/<id>/` | admin, cu CSRF | `204` (ștergere definitivă); `404` template-ul altei gospodării |
 
 Userul este întors ca `{id, username, email, first_name, last_name, role, household}`; `role` este
 `"admin"`, `"user"` sau `null` (fără rol — în baza de date textul gol). `household` este `null` sau
@@ -501,7 +531,7 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 - **Teste:** pytest + pytest-django, rulate din rădăcina repo-ului; `pytest.ini` setează
   `DJANGO_SETTINGS_MODULE = ourmoney.settings` și `pythonpath = ourmoney`. Fixture-urile comune sunt
   în `ourmoney/conftest.py`: `api_client` (fără CSRF), `csrf_client` (CSRF activ, ca browserul),
-  `user` (cont fără rol, parola `PASSWORD`). 479 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`)
+  `user` (cont fără rol, parola `PASSWORD`). 557 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
 - **Dependențe:** `ourmoney/requirements.txt` — dependențele aplicației (Django, djangorestframework,
   psycopg[binary], django-environ), singurele instalate pe Vercel; `requirements.txt` din rădăcină
   le include (`-r ourmoney/requirements.txt`) și adaugă uneltele de dezvoltare (pytest, pytest-django, ruff)
