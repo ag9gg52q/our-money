@@ -34,8 +34,9 @@ soldul, totalul depunerilor și al retragerilor și lista operațiunilor; din el
 se șterg depuneri și retrageri. Soldul nu poate deveni negativ. Economiile sunt o evidență separată și
 nu se scad din banii lunii.
 Template-urile (de cheltuială sau de venit) precompletează formularul de adăugare: au un nume, iar restul
-câmpurilor sunt opționale. Deocamdată există doar API-ul lor (adminul le gestionează, toți membrii le citesc);
-în Setări sistem → Template-uri secțiunea e încă „În curând”.
+câmpurilor sunt opționale. Adminul le gestionează în Setări sistem → Template-uri (comutator Cheltuieli /
+Venituri, adăugare, editare, ștergere); orice membru alege un template din dropdown-ul din dreapta titlului
+modalului „Adaugă cheltuială” / „Adaugă venit”, iar formularul se precompletează.
 Planul de implementare este în `.ai-factory/ROADMAP.md`.
 
 ## Funcționalități principale

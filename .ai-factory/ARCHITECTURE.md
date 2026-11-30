@@ -3,7 +3,8 @@
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
 > Ultima actualizare: 2026-11-30 — template-urile de cheltuieli și venituri: API-ul (app-ul
-> `entry_templates`, modelul `EntryTemplate`); interfața urmează.
+> `entry_templates`), Setări sistem → Template-uri și dropdown-ul de template-uri din modalurile de
+> adăugare a cheltuielii și a venitului.
 
 ## Prezentare generală
 
@@ -24,8 +25,10 @@ Proiectul are două aplicații independente care comunică doar prin API REST:
   aplicația cu antet pentru cele cu rol), crearea / alăturarea la o gospodărie (modale pe `/start`),
   plus paginile Acasă (salut, acțiuni rapide, loc pentru rapoarte), Setări sistem (doar admin:
   tab-urile Nomenclatoare / Template-uri / Rapoarte; în Nomenclatoare funcționează Categorii,
-  Subcategorii, Surse de venit și Gospodărie — codul de invitație și membrii), Cheltuieli (pentru
-  orice membru: listă pe lună cu filtre și total, adăugare, editare, ștergere), Venituri (pentru
+  Subcategorii, Surse de venit și Gospodărie — codul de invitație și membrii; în Template-uri,
+  template-urile de cheltuială și de venit: adăugare, editare, ștergere), Cheltuieli (pentru
+  orice membru: listă pe lună cu filtre și total, adăugare — opțional pornind de la un template —,
+  editare, ștergere), Venituri (pentru
   orice membru: listă pe lună cu filtru pe persoană și total, adăugare, editare, ștergere; pentru admin,
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
@@ -294,6 +297,7 @@ our-money/
 │       │   ├── Layout/            # Antetul (logo + numele gospodăriei, meniu Acasă, Cheltuieli, Venituri + Setări sistem pentru admin,
 │       │   │                      #   rol, nume, Ieșire) + <Outlet />
 │       │   ├── Modal/             # <dialog> nativ: se deschide la afișare; Esc / click pe fundal → onClose;
+│       │   │                      #   `actions` opțional, în dreapta titlului (header-ul face wrap pe ecran îngust);
 │       │   │                      #   focusul inițial pe elementul cu data-autofocus, dacă există;
 │       │   │                      #   size="wide" (560px) / "large" (640px); conținutul derulează în interior
 │       │   │                      #   (colțurile rămân rotunjite); Escape-ul unui modal deschis peste el e ignorat
@@ -303,7 +307,8 @@ our-money/
 │       │   ├── Button/            # Buton primary / secondary / danger (CSS Module)
 │       │   ├── Select/            # Dropdown propriu (combobox + listbox): etichetă, listă stilizată,
 │       │   │                      #   tastatură (săgeți, Home/End, Enter, Esc), închidere la click în afară;
-│       │   │                      #   placeholder, mesaj de eroare, autoFocus (prin data-autofocus)
+│       │   │                      #   placeholder, mesaj de eroare, autoFocus (prin data-autofocus);
+│       │   │                      #   hideLabel (eticheta doar pentru cititoarele de ecran), size="small"
 │       │   └── TextField/         # Etichetă + input + mesaj de eroare (CSS Module)
 │       ├── categories/
 │       │   └── CategoryModal.tsx  # Modalul de adăugare / editare: denumire (+ bifa „Activă” la editare)
@@ -314,12 +319,26 @@ our-money/
 │       ├── income_sources/
 │       │   └── IncomeSourceModal.tsx # Modalul sursei de venit (denumire + „Activă” la editare); stilurile din
 │       │                             #   categories/CategoryModal.module.css
+│       ├── entry_templates/
+│       │   ├── EntryTemplateModal.tsx # Adăugare / editare: nume + câmpurile tipului (cheltuială: categorie →
+│       │   │                      #   subcategorie, magazin; venit: sursă de venit), persoană, sumă, notă; toate
+│       │   │                      #   opționale („- Necompletat -” = ''); tipul vine din prop la adăugare și nu se
+│       │   │                      #   schimbă la editare; câmpurile celuilalt tip se trimit goale → onSaved(template)
+│       │   ├── DeleteEntryTemplateModal.tsx # Confirmarea ștergerii definitive → deleteEntryTemplate() → onDeleted()
+│       │   ├── TemplatePicker.tsx # Dropdown-ul „Alege un template” (Select mic, fără etichetă vizibilă) din
+│       │   │                      #   header-ul modalurilor de adăugare; template-urile tipului dat; nu apare dacă
+│       │   │                      #   nu există (sau nu se încarcă) → onPick(template)
+│       │   ├── options.ts         # availableValue() — valoarea din template doar dacă e printre opțiunile formularului
+│       │   ├── EntryTemplateModal.module.css
+│       │   └── TemplatePicker.module.css
 │       ├── expenses/
 │       │   ├── ExpenseModal.tsx   # Adăugare / editare (size="large"): dată (implicit azi), categorie → subcategoriile ei, persoană
 │       │   │                      #   (implicit userul curent), magazin, notă, link bon (opțional), sumă cu virgulă (trimisă cu punct);
 │       │   │                      #   bifa „Alții îmi datorează o parte” → DebtRows (la editare: datoriile deschise);
 │       │   │                      #   fără bifă trimite debts: []; opțiunile active + valoarea curentă la editare;
-│       │   │                      #   erori pe câmp și pe rândurile datoriilor → onSaved()
+│       │   │                      #   erori pe câmp și pe rândurile datoriilor → onSaved(); la adăugare,
+│       │   │                      #   TemplatePicker în header: template-ul înlocuiește categoria, subcategoria,
+│       │   │                      #   persoana (goală → userul curent), suma, magazinul și nota; data și datoriile rămân
 │       │   ├── DebtRows.tsx       # Rândurile datoriilor: membru (fără plătitor) sau „Altcineva” + nume, sumă, ștergere;
 │       │   │                      #   „+ Adaugă persoană”
 │       │   ├── debts.ts           # Rândul din formular ↔ datoria din API (toDebtRow, toDebtInput), erorile
@@ -338,7 +357,8 @@ our-money/
 │       ├── incomes/
 │       │   ├── IncomeModal.tsx    # Adăugare / editare: dată (implicit azi), sursă de venit, persoană (implicit
 │       │   │                      #   userul curent), notă, sumă cu virgulă (trimisă cu punct); opțiunile active
-│       │   │                      #   + valoarea curentă la editare; erori pe câmp → onSaved()
+│       │   │                      #   + valoarea curentă la editare; erori pe câmp → onSaved(); la adăugare,
+│       │   │                      #   TemplatePicker în header: template-ul înlocuiește sursa, persoana, suma și nota
 │       │   ├── DeleteIncomeModal.tsx # Confirmarea ștergerii (sumă, dată, sursă) → deleteIncome() → onDeleted()
 │       │   └── IncomeModal.module.css # Stiluri comune celor două modale
 │       ├── savings/               # Economiile (doar admin), deschise din pagina Venituri
@@ -390,6 +410,10 @@ our-money/
 │       │   │   │                          #   invitație + Copiază, tabelul membrilor (utilizator, rol) cu
 │       │   │   │                          #   „Fă administrator” la membrii cu rolul user (MakeAdminModal);
 │       │   │   │                          #   stilurile din CategoriesSection.module.css + HouseholdSection.module.css
+│       │   │   ├── TemplatesSection.tsx   # Template-uri: comutator Cheltuieli / Venituri (fetchEntryTemplates(kind));
+│       │   │   │                          #   încărcare / eroare / listă goală; carduri (nume, câmpurile completate,
+│       │   │   │                          #   „—” / „se completează” la cele goale) cu Editează și ștergere;
+│       │   │   │                          #   „Template nou” → EntryTemplateModal de tipul ales; DeleteEntryTemplateModal
 │       │   │   └── ComingSoonSection.tsx  # Secțiune temporară: titlu, descriere, „În curând”
 │       │   ├── LoginPage.tsx      # Formular login; mesaj după signup; redirecționarea o face paznicul
 │       │   ├── SignupPage.tsx     # Formular signup (utilizator, parolă, confirmare); redirect la /login
@@ -416,6 +440,8 @@ our-money/
 │           │                      #   Income, IncomeList, IncomeFilters, IncomeInput
 │           ├── savings.ts         # fetchSavingsEntries(), createSavingsEntry(), updateSavingsEntry(),
 │           │                      #   deleteSavingsEntry() + tipurile SavingsEntry, SavingsEntryList, SavingsEntryInput
+│           ├── entry_templates.ts # fetchEntryTemplates(kind?), createEntryTemplate(), updateEntryTemplate() (fără kind),
+│           │                      #   deleteEntryTemplate() + tipurile EntryTemplateKind, EntryTemplate, EntryTemplateInput
 │           └── health.ts          # fetchHealth() + tipul HealthResponse
 ├── .github/workflows/deploy.yml   # GitHub Actions: la push pe main → migrări pe Neon + publicare pe Vercel
 ├── .ai-factory/                   # Context AI Factory (descriere, arhitectură, reguli, roadmap)

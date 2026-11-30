@@ -132,3 +132,23 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Varianta mică, pentru locuri înguste (de ex. lângă titlul unui modal). */
+.small .trigger {
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.small .option {
+  min-height: 36px;
+  font-size: 14px;
+}

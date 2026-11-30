@@ -6,6 +6,8 @@ type ModalProps = {
   title: string
   onClose: () => void
   children: ReactNode
+  // Conținut opțional în dreapta titlului (de ex. alegerea unui template).
+  actions?: ReactNode
   size?: 'default' | 'wide' | 'large'
 }
 
@@ -13,6 +15,7 @@ export default function Modal({
   title,
   onClose,
   children,
+  actions,
   size = 'default',
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -42,9 +45,12 @@ export default function Modal({
       }}
     >
       <div className={styles.body}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
+        <div className={styles.header}>
+          <h2 id={titleId} className={styles.title}>
+            {title}
+          </h2>
+          {actions}
+        </div>
         {children}
       </div>
     </dialog>

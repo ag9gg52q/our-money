@@ -20,6 +20,7 @@ import NomenclatorsPage from './pages/settings/NomenclatorsPage'
 import SubcategoriesSection from './pages/settings/SubcategoriesSection'
 import IncomeSourcesSection from './pages/settings/IncomeSourcesSection'
 import HouseholdSection from './pages/settings/HouseholdSection'
+import TemplatesSection from './pages/settings/TemplatesSection'
 import SignupPage from './pages/SignupPage'
 import StartPage from './pages/StartPage'
 import StatusPage from './pages/StatusPage'
@@ -76,15 +77,7 @@ export default function App() {
                         />
                       ))}
                     </Route>
-                    <Route
-                      path="template-uri"
-                      element={
-                        <ComingSoonSection
-                          title="Template-uri"
-                          description="Un template precompletează formularul de cheltuială."
-                        />
-                      }
-                    />
+                    <Route path="template-uri" element={<TemplatesSection />} />
                     <Route
                       path="rapoarte"
                       element={

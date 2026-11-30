@@ -2,6 +2,7 @@ import { type SubmitEvent, useEffect, useState } from 'react'
 
 import { fetchCategories } from '../api/categories'
 import { getErrorMessage } from '../api/client'
+import { type EntryTemplate } from '../api/entry_templates'
 import {
   type Expense,
   type ExpenseInput,
@@ -15,6 +16,8 @@ import Button from '../components/Button/Button'
 import Modal from '../components/Modal/Modal'
 import Select, { type SelectOption } from '../components/Select/Select'
 import TextField from '../components/TextField/TextField'
+import { availableValue } from '../entry_templates/options'
+import TemplatePicker from '../entry_templates/TemplatePicker'
 import { today } from '../utils/months'
 import { toApiAmount, toDisplayAmount } from './amount'
 import DebtRows from './DebtRows'
@@ -142,6 +145,25 @@ export default function ExpenseModal({
     )
   }
 
+  // Template-ul înlocuiește câmpurile pe care le precompletează; data și datoriile rămân.
+  // Câmpurile goale din template se golesc și în formular, ca să nu rămână
+  // valori de la un template ales înainte.
+  function applyTemplate(template: EntryTemplate) {
+    const nextCategory = availableValue(template.category, categoryOptions)
+    if (nextCategory !== category) {
+      setCategory(nextCategory)
+      setSubcategoryOptions([])
+    }
+    setSubcategory(nextCategory ? (template.subcategory ?? '') : '')
+    handlePersonChange(
+      availableValue(template.person, personOptions) || (user?.id ?? ''),
+    )
+    setAmount(toDisplayAmount(template.amount ?? ''))
+    setStore(template.store)
+    setNote(template.note)
+    setError(null)
+  }
+
   function handleDebtsToggle(checked: boolean) {
     setHasDebts(checked)
     if (checked && debtRows.length === 0) setDebtRows([emptyDebtRow()])
@@ -206,6 +228,9 @@ export default function ExpenseModal({
     <Modal
       title={expense ? 'Editează cheltuiala' : 'Adaugă cheltuială'}
       size="large"
+      actions={
+        !expense && <TemplatePicker kind="expense" onPick={applyTemplate} />
+      }
       onClose={handleClose}
     >
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
