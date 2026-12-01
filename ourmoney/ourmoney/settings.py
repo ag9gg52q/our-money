@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'expenses',
     'incomes',
     'savings',
+    'entry_templates',
 ]
 
 AUTH_USER_MODEL = 'users.User'

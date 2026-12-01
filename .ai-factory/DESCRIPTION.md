@@ -33,6 +33,11 @@ Economiile (doar pentru admin) se deschid din butonul „Economii” de pe pagin
 soldul, totalul depunerilor și al retragerilor și lista operațiunilor; din el se adaugă, se editează și
 se șterg depuneri și retrageri. Soldul nu poate deveni negativ. Economiile sunt o evidență separată și
 nu se scad din banii lunii.
+Template-urile (de cheltuială sau de venit) precompletează formularul de adăugare: au un nume, iar restul
+câmpurilor sunt opționale. Persoana nu face parte din template: rămâne cea aleasă în formular
+(implicit userul curent). Adminul le gestionează în Setări sistem → Template-uri (comutator Cheltuieli /
+Venituri, adăugare, editare, ștergere); orice membru alege un template din dropdown-ul din dreapta titlului
+modalului „Adaugă cheltuială” / „Adaugă venit”, iar formularul se precompletează.
 Planul de implementare este în `.ai-factory/ROADMAP.md`.
 
 ## Funcționalități principale
@@ -47,6 +52,8 @@ Planul de implementare este în `.ai-factory/ROADMAP.md`.
 - **Venituri** — înregistrarea și lista veniturilor.
 - **Economii (savings)** — depuneri/retrageri și soldul economiilor (doar admin, evidență separată);
   obiectivele de economisire mai târziu.
+- **Template-uri** — precompletează formularul de cheltuială sau de venit (nume + câmpuri opționale);
+  le gestionează adminul, le folosesc toți membrii.
 - **Categorii, subcategorii, surse de venit și persoane** — nomenclatoarele folosite la înregistrare.
 - **Rapoarte și grafice** — sumar lunar, pe categorii și persoane, venituri vs cheltuieli.
 - **Bugete** — buget lunar pe categorie, semnalare la depășire.

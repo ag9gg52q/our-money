@@ -1,6 +1,7 @@
 import { type SubmitEvent, useEffect, useState } from 'react'
 
 import { getErrorMessage } from '../api/client'
+import { type EntryTemplate } from '../api/entry_templates'
 import { fetchIncomeSources } from '../api/income_sources'
 import {
   type Income,
@@ -14,6 +15,8 @@ import Button from '../components/Button/Button'
 import Modal from '../components/Modal/Modal'
 import Select, { type SelectOption } from '../components/Select/Select'
 import TextField from '../components/TextField/TextField'
+import { availableValue } from '../entry_templates/options'
+import TemplatePicker from '../entry_templates/TemplatePicker'
 import { today } from '../utils/months'
 import styles from './IncomeModal.module.css'
 
@@ -82,6 +85,14 @@ export default function IncomeModal({
     }
   }, [income])
 
+  // Template-ul înlocuiește câmpurile pe care le precompletează; data și persoana rămân.
+  function applyTemplate(template: EntryTemplate) {
+    setIncomeSource(availableValue(template.income_source, incomeSourceOptions))
+    setAmount(toDisplayAmount(template.amount ?? ''))
+    setNote(template.note)
+    setError(null)
+  }
+
   function handleClose() {
     if (!isSubmitting) onClose()
   }
@@ -129,6 +140,9 @@ export default function IncomeModal({
   return (
     <Modal
       title={income ? 'Editează venitul' : 'Adaugă venit'}
+      actions={
+        !income && <TemplatePicker kind="income" onPick={applyTemplate} />
+      }
       onClose={handleClose}
     >
       <form className={styles.form} onSubmit={handleSubmit} noValidate>

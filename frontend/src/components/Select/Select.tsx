@@ -15,6 +15,9 @@ type SelectProps = {
   error?: string
   placeholder?: string
   autoFocus?: boolean
+  // Eticheta rămâne pentru cititoarele de ecran, dar nu se vede.
+  hideLabel?: boolean
+  size?: 'default' | 'small'
 }
 
 export default function Select({
@@ -25,6 +28,8 @@ export default function Select({
   error,
   placeholder = 'Selectează o opțiune',
   autoFocus,
+  hideLabel,
+  size = 'default',
 }: SelectProps) {
   const id = useId()
   const buttonId = `${id}-button`
@@ -111,8 +116,14 @@ export default function Select({
   }
 
   return (
-    <div className={styles.field} ref={rootRef}>
-      <label htmlFor={buttonId} className={styles.label}>
+    <div
+      className={`${styles.field} ${size === 'small' ? styles.small : ''}`}
+      ref={rootRef}
+    >
+      <label
+        htmlFor={buttonId}
+        className={hideLabel ? styles.srOnly : styles.label}
+      >
         {label}
       </label>
       <div className={styles.control}>

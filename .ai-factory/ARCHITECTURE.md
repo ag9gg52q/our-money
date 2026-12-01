@@ -2,9 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-11-27 — datoriile la cheltuieli: API-ul (modelul `ExpenseDebt`, lista datoriilor
-> deschise, întoarcerea și anularea) și interfața (rândurile de datorii în ExpenseModal, eticheta „Datorie”,
-> popup-ul „Datorii deschise”).
+> Ultima actualizare: 2026-12-01 — template-urile de cheltuieli și venituri: API-ul (app-ul
+> `entry_templates`), Setări sistem → Template-uri și dropdown-ul de template-uri din modalurile de
+> adăugare a cheltuielii și a venitului; template-urile nu au persoană (rămâne cea aleasă în formular).
 
 ## Prezentare generală
 
@@ -18,14 +18,17 @@ Proiectul are două aplicații independente care comunică doar prin API REST:
   promovarea unui membru la admin, permisiunile pe gospodărie), `categories`
   (categoriile de cheltuieli ale gospodăriei), `subcategories` (subcategoriile fiecărei categorii) și
   `income_sources` (sursele de venit ale gospodăriei), `expenses` (cheltuielile gospodăriei),
-  `incomes` (veniturile gospodăriei) și `savings` (economiile gospodăriei, doar pentru admin).
+  `incomes` (veniturile gospodăriei), `savings` (economiile gospodăriei, doar pentru admin) și
+  `entry_templates` (template-urile care precompletează formularul de cheltuială sau de venit).
 - **Frontend** (`frontend/`): aplicație React + TypeScript construită cu Vite: autentificare
   (Login, Signup), rute protejate și direcționare după rol (`/start` pentru conturile fără rol,
   aplicația cu antet pentru cele cu rol), crearea / alăturarea la o gospodărie (modale pe `/start`),
   plus paginile Acasă (salut, acțiuni rapide, loc pentru rapoarte), Setări sistem (doar admin:
   tab-urile Nomenclatoare / Template-uri / Rapoarte; în Nomenclatoare funcționează Categorii,
-  Subcategorii, Surse de venit și Gospodărie — codul de invitație și membrii), Cheltuieli (pentru
-  orice membru: listă pe lună cu filtre și total, adăugare, editare, ștergere), Venituri (pentru
+  Subcategorii, Surse de venit și Gospodărie — codul de invitație și membrii; în Template-uri,
+  template-urile de cheltuială și de venit: adăugare, editare, ștergere), Cheltuieli (pentru
+  orice membru: listă pe lună cu filtre și total, adăugare — opțional pornind de la un template —,
+  editare, ștergere), Venituri (pentru
   orice membru: listă pe lună cu filtru pe persoană și total, adăugare, editare, ștergere; pentru admin,
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
@@ -61,7 +64,8 @@ our-money/
 │   │   │                          #   api/v1/income-sources/ → income_sources.urls,
 │   │   │                          #   api/v1/expenses/ → expenses.urls,
 │   │   │                          #   api/v1/incomes/ → incomes.urls,
-│   │   │                          #   api/v1/savings/ → savings.urls
+│   │   │                          #   api/v1/savings/ → savings.urls,
+│   │   │                          #   api/v1/entry-templates/ → entry_templates.urls
 │   │   ├── asgi.py
 │   │   └── wsgi.py
 │   ├── core/                      # App comun (cross-cutting)
@@ -197,6 +201,30 @@ our-money/
 │   │       ├── test_models.py     # depunere, retragere negativă, sumă 0 respinsă, ordonare, PROTECT, CASCADE
 │   │       └── test_api.py        # permisiuni (doar admin), sumar, sold negativ refuzat, adăugare, editare,
 │   │                              #   ștergere, izolare, CSRF, 405
+│   ├── entry_templates/           # Template-urile de cheltuieli și venituri
+│   │   ├── models.py              # EntryTemplate: id UUID, household (FK, CASCADE), kind (expense / income),
+│   │   │                          #   name (max 50, obligatoriu), apoi toate opționale:
+│   │   │                          #   amount (Decimal 12,2, null), note; doar cheltuială: category,
+│   │   │                          #   subcategory, store; doar venit: income_source. FK-urile opționale
+│   │   │                          #   SET_NULL; related_name='entry_templates'; ordonare după nume.
+│   │   │                          #   Constrângeri: nume unic pe (household, kind, Lower(name)); sumă null
+│   │   │                          #   sau > 0; câmpurile celuilalt tip goale (template_fields_match_kind)
+│   │   ├── selectors.py           # household_entry_templates(kind=None) + select_related pe toate FK-urile
+│   │   ├── services.py            # create_/update_/delete_entry_template()
+│   │   ├── serializers.py         # EntryTemplateSerializer: id-uri + *_name; '' → None la câmpurile opționale;
+│   │   │                          #   nomenclatoarele doar din gospodărie, active (la editare se
+│   │   │                          #   pot păstra cele curente); kind read-only la editare; nume unic pe tip;
+│   │   │                          #   câmpurile celuilalt tip respinse pe câmp; subcategoria cere categoria
+│   │   │                          #   ei. EntryTemplateFilterSerializer: ?kind=
+│   │   ├── views.py               # EntryTemplateListView (GET, POST), EntryTemplateDetailView (PATCH, DELETE)
+│   │   │                          #   — IsHouseholdAdminOrReadOnly
+│   │   ├── urls.py                # '' (entry-template-list), '<uuid:pk>/' (entry-template-detail)
+│   │   ├── migrations/            # 0001_initial
+│   │   └── tests/
+│   │       ├── test_models.py     # câmpuri opționale, nume unic pe tip, sumă > 0, câmpuri pe tip, SET_NULL
+│   │       ├── test_serializers.py # validarea: tip, nume, câmpuri pe tip, subcategorie, izolare, dezactivate
+│   │       └── test_api.py        # permisiuni (admin scrie, membrii citesc), listă cu filtru, adăugare,
+│   │                              #   editare (kind ignorat), ștergere, izolare (404), CSRF
 │   ├── households/                # Gospodării
 │   │   ├── models.py              # Household: id UUID, name, invite_code unic (XXXX-XXXX), created_at;
 │   │   │                          #   generate_invite_code() cu `secrets`, fără 0/O/1/I/L
@@ -269,6 +297,7 @@ our-money/
 │       │   ├── Layout/            # Antetul (logo + numele gospodăriei, meniu Acasă, Cheltuieli, Venituri + Setări sistem pentru admin,
 │       │   │                      #   rol, nume, Ieșire) + <Outlet />
 │       │   ├── Modal/             # <dialog> nativ: se deschide la afișare; Esc / click pe fundal → onClose;
+│       │   │                      #   `actions` opțional, în dreapta titlului (header-ul face wrap pe ecran îngust);
 │       │   │                      #   focusul inițial pe elementul cu data-autofocus, dacă există;
 │       │   │                      #   size="wide" (560px) / "large" (640px); conținutul derulează în interior
 │       │   │                      #   (colțurile rămân rotunjite); Escape-ul unui modal deschis peste el e ignorat
@@ -278,7 +307,8 @@ our-money/
 │       │   ├── Button/            # Buton primary / secondary / danger (CSS Module)
 │       │   ├── Select/            # Dropdown propriu (combobox + listbox): etichetă, listă stilizată,
 │       │   │                      #   tastatură (săgeți, Home/End, Enter, Esc), închidere la click în afară;
-│       │   │                      #   placeholder, mesaj de eroare, autoFocus (prin data-autofocus)
+│       │   │                      #   placeholder, mesaj de eroare, autoFocus (prin data-autofocus);
+│       │   │                      #   hideLabel (eticheta doar pentru cititoarele de ecran), size="small"
 │       │   └── TextField/         # Etichetă + input + mesaj de eroare (CSS Module)
 │       ├── categories/
 │       │   └── CategoryModal.tsx  # Modalul de adăugare / editare: denumire (+ bifa „Activă” la editare)
@@ -289,12 +319,26 @@ our-money/
 │       ├── income_sources/
 │       │   └── IncomeSourceModal.tsx # Modalul sursei de venit (denumire + „Activă” la editare); stilurile din
 │       │                             #   categories/CategoryModal.module.css
+│       ├── entry_templates/
+│       │   ├── EntryTemplateModal.tsx # Adăugare / editare: nume + câmpurile tipului (cheltuială: categorie →
+│       │   │                      #   subcategorie, magazin; venit: sursă de venit), sumă, notă; fără persoană; toate
+│       │   │                      #   opționale („- Necompletat -” = ''); tipul vine din prop la adăugare și nu se
+│       │   │                      #   schimbă la editare; câmpurile celuilalt tip se trimit goale → onSaved(template)
+│       │   ├── DeleteEntryTemplateModal.tsx # Confirmarea ștergerii definitive → deleteEntryTemplate() → onDeleted()
+│       │   ├── TemplatePicker.tsx # Dropdown-ul „Alege un template” (Select mic, fără etichetă vizibilă) din
+│       │   │                      #   header-ul modalurilor de adăugare; template-urile tipului dat; nu apare dacă
+│       │   │                      #   nu există (sau nu se încarcă) → onPick(template)
+│       │   ├── options.ts         # availableValue() — valoarea din template doar dacă e printre opțiunile formularului
+│       │   ├── EntryTemplateModal.module.css
+│       │   └── TemplatePicker.module.css
 │       ├── expenses/
 │       │   ├── ExpenseModal.tsx   # Adăugare / editare (size="large"): dată (implicit azi), categorie → subcategoriile ei, persoană
 │       │   │                      #   (implicit userul curent), magazin, notă, link bon (opțional), sumă cu virgulă (trimisă cu punct);
 │       │   │                      #   bifa „Alții îmi datorează o parte” → DebtRows (la editare: datoriile deschise);
 │       │   │                      #   fără bifă trimite debts: []; opțiunile active + valoarea curentă la editare;
-│       │   │                      #   erori pe câmp și pe rândurile datoriilor → onSaved()
+│       │   │                      #   erori pe câmp și pe rândurile datoriilor → onSaved(); la adăugare,
+│       │   │                      #   TemplatePicker în header: template-ul înlocuiește categoria, subcategoria,
+│       │   │                      #   suma, magazinul și nota; data, persoana și datoriile rămân
 │       │   ├── DebtRows.tsx       # Rândurile datoriilor: membru (fără plătitor) sau „Altcineva” + nume, sumă, ștergere;
 │       │   │                      #   „+ Adaugă persoană”
 │       │   ├── debts.ts           # Rândul din formular ↔ datoria din API (toDebtRow, toDebtInput), erorile
@@ -313,7 +357,8 @@ our-money/
 │       ├── incomes/
 │       │   ├── IncomeModal.tsx    # Adăugare / editare: dată (implicit azi), sursă de venit, persoană (implicit
 │       │   │                      #   userul curent), notă, sumă cu virgulă (trimisă cu punct); opțiunile active
-│       │   │                      #   + valoarea curentă la editare; erori pe câmp → onSaved()
+│       │   │                      #   + valoarea curentă la editare; erori pe câmp → onSaved(); la adăugare,
+│       │   │                      #   TemplatePicker în header: template-ul înlocuiește sursa, suma și nota
 │       │   ├── DeleteIncomeModal.tsx # Confirmarea ștergerii (sumă, dată, sursă) → deleteIncome() → onDeleted()
 │       │   └── IncomeModal.module.css # Stiluri comune celor două modale
 │       ├── savings/               # Economiile (doar admin), deschise din pagina Venituri
@@ -365,6 +410,10 @@ our-money/
 │       │   │   │                          #   invitație + Copiază, tabelul membrilor (utilizator, rol) cu
 │       │   │   │                          #   „Fă administrator” la membrii cu rolul user (MakeAdminModal);
 │       │   │   │                          #   stilurile din CategoriesSection.module.css + HouseholdSection.module.css
+│       │   │   ├── TemplatesSection.tsx   # Template-uri: comutator Cheltuieli / Venituri (fetchEntryTemplates(kind));
+│       │   │   │                          #   încărcare / eroare / listă goală; carduri (nume, câmpurile completate,
+│       │   │   │                          #   „—” / „se completează” la cele goale) cu Editează și ștergere;
+│       │   │   │                          #   „Template nou” → EntryTemplateModal de tipul ales; DeleteEntryTemplateModal
 │       │   │   └── ComingSoonSection.tsx  # Secțiune temporară: titlu, descriere, „În curând”
 │       │   ├── LoginPage.tsx      # Formular login; mesaj după signup; redirecționarea o face paznicul
 │       │   ├── SignupPage.tsx     # Formular signup (utilizator, parolă, confirmare); redirect la /login
@@ -391,6 +440,8 @@ our-money/
 │           │                      #   Income, IncomeList, IncomeFilters, IncomeInput
 │           ├── savings.ts         # fetchSavingsEntries(), createSavingsEntry(), updateSavingsEntry(),
 │           │                      #   deleteSavingsEntry() + tipurile SavingsEntry, SavingsEntryList, SavingsEntryInput
+│           ├── entry_templates.ts # fetchEntryTemplates(kind?), createEntryTemplate(), updateEntryTemplate() (fără kind),
+│           │                      #   deleteEntryTemplate() + tipurile EntryTemplateKind, EntryTemplate, EntryTemplateInput
 │           └── health.ts          # fetchHealth() + tipul HealthResponse
 ├── .github/workflows/deploy.yml   # GitHub Actions: la push pe main → migrări pe Neon + publicare pe Vercel
 ├── .ai-factory/                   # Context AI Factory (descriere, arhitectură, reguli, roadmap)
@@ -422,6 +473,7 @@ our-money/
 | `expenses` | Cheltuielile și datoriile | `Expense` al gospodăriei și `ExpenseDebt` (cine datorează o parte din cheltuială); API de listare cu filtre și total, adăugare, editare, ștergere, datorii deschise, întoarcerea și anularea unei datorii — pentru orice membru |
 | `incomes` | Veniturile | `Income` al gospodăriei; API de listare cu filtre (perioadă, persoană) și total, adăugare, editare, ștergere — pentru orice membru |
 | `savings` | Economiile | `SavingsEntry` al gospodăriei, cu sumă cu semn (depunere / retragere); API de listare cu sold, adăugare, editare, ștergere — doar pentru admin; soldul nu poate deveni negativ |
+| `entry_templates` | Template-urile | `EntryTemplate` al gospodăriei, de tip cheltuială sau venit, cu toate câmpurile de precompletare opționale; API de listare (cu filtru pe tip), adăugare, editare, ștergere — membrii citesc, doar adminul modifică |
 
 **Gospodării:** un user face parte din cel mult o gospodărie (`User.household`, `ForeignKey`).
 La ștergerea unei gospodării, membrii rămân fără gospodărie (`on_delete=SET_NULL`) și își pierd
@@ -467,6 +519,10 @@ rolul (signal-ul `pre_delete` din `households/signals.py`, care rulează la oric
 | POST | `/api/v1/savings/` | admin, cu CSRF | corp `{date, person, amount, note?}`; `201` mișcarea; `400` sumă 0, persoană din altă gospodărie sau `{amount: ["Soldul economiilor nu poate deveni negativ."]}` |
 | PATCH | `/api/v1/savings/<id>/` | admin, cu CSRF | oricare dintre câmpuri; `200` mișcarea; `400` sumă 0 sau sold negativ (sub `amount`); persoana curentă se poate păstra chiar dacă a plecat; `404` mișcarea altei gospodării |
 | DELETE | `/api/v1/savings/<id>/` | admin, cu CSRF | `204`; `400 {non_field_errors}` dacă soldul ar deveni negativ; `404` mișcarea altei gospodării |
+| GET | `/api/v1/entry-templates/` | membru al gospodăriei | parametru opțional `kind` (`expense` / `income`); `200 [{id, kind, name, amount, note, category, category_name, subcategory, subcategory_name, store, income_source, income_source_name}]` — câmpurile necompletate `null` (sau `""` la text), suma ca text cu 2 zecimale; ordonate după nume; `400` tip necunoscut |
+| POST | `/api/v1/entry-templates/` | admin, cu CSRF | corp `{kind, name, amount?, note?, category?, subcategory?, store?, income_source?}` (`""` = necompletat); `201` template-ul; `400` nume duplicat pe același tip, sumă ≤ 0, câmpuri ale celuilalt tip, subcategorie fără categorie sau din altă categorie, nomenclator din altă gospodărie sau dezactivat; `403` membru |
+| PATCH | `/api/v1/entry-templates/<id>/` | admin, cu CSRF | oricare dintre câmpuri, mai puțin `kind` (ignorat — tipul nu se schimbă); `200` template-ul; aceleași reguli ca la POST; nomenclatoarele curente se pot păstra chiar dacă sunt dezactivate; `404` template-ul altei gospodării |
+| DELETE | `/api/v1/entry-templates/<id>/` | admin, cu CSRF | `204` (ștergere definitivă); `404` template-ul altei gospodării |
 
 Userul este întors ca `{id, username, email, first_name, last_name, role, household}`; `role` este
 `"admin"`, `"user"` sau `null` (fără rol — în baza de date textul gol). `household` este `null` sau
@@ -501,7 +557,7 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 - **Teste:** pytest + pytest-django, rulate din rădăcina repo-ului; `pytest.ini` setează
   `DJANGO_SETTINGS_MODULE = ourmoney.settings` și `pythonpath = ourmoney`. Fixture-urile comune sunt
   în `ourmoney/conftest.py`: `api_client` (fără CSRF), `csrf_client` (CSRF activ, ca browserul),
-  `user` (cont fără rol, parola `PASSWORD`). 479 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`)
+  `user` (cont fără rol, parola `PASSWORD`). 557 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
 - **Dependențe:** `ourmoney/requirements.txt` — dependențele aplicației (Django, djangorestframework,
   psycopg[binary], django-environ), singurele instalate pe Vercel; `requirements.txt` din rădăcină
   le include (`-r ourmoney/requirements.txt`) și adaugă uneltele de dezvoltare (pytest, pytest-django, ruff)

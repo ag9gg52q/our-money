@@ -19,6 +19,7 @@ Abordare: **verticală** — fiecare milestone livrează funcționalitatea compl
 - [x] **Cheltuieli** — adăugare/editare cu dată, persoană, categorie, subcategorie, sumă, notă; listă cu filtre
 - [x] **Venituri** — înregistrarea și lista veniturilor
 - [x] **Economii (savings)** — depuneri/retrageri și soldul economiilor (obiectivele de economisire, mai târziu)
+- [x] **Template-uri** — template-uri de cheltuială și de venit care precompletează formularul de adăugare
 - [ ] **Dashboard și rapoarte** — sumar lunar, pe categorii și persoane, venituri vs cheltuieli, grafice
 - [ ] **Bugete** — buget lunar pe categorie, semnalarea depășirii
 - [ ] **Multi-valută** — sume în valute diferite, conversie la valuta de bază
@@ -43,3 +44,4 @@ Abordare: **verticală** — fiecare milestone livrează funcționalitatea compl
 | Cheltuieli | 2026-11-18 |
 | Venituri | 2026-11-18 |
 | Economii | 2026-11-24 |
+| Template-uri | 2026-11-30 |

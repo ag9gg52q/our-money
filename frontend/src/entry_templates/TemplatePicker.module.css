@@ -1,0 +1,5 @@
+/* Lățime fixă lângă titlu; pe ecran îngust trece sub titlu (header-ul modalului face wrap). */
+.picker {
+  flex: 0 1 220px;
+  min-width: 180px;
+}
