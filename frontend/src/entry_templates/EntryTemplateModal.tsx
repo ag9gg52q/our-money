@@ -9,7 +9,6 @@ import {
   createEntryTemplate,
   updateEntryTemplate,
 } from '../api/entry_templates'
-import { fetchCurrentHousehold } from '../api/households'
 import { fetchIncomeSources } from '../api/income_sources'
 import { fetchSubcategories } from '../api/subcategories'
 import Button from '../components/Button/Button'
@@ -28,7 +27,6 @@ type EntryTemplateModalProps = {
 
 const FIELDS = [
   'name',
-  'person',
   'amount',
   'note',
   'category',
@@ -36,6 +34,8 @@ const FIELDS = [
   'store',
   'income_source',
 ]
+
+type NomenclatorItem = { id: string; name: string; is_active: boolean }
 
 const NONE: SelectOption = { value: '', label: '- Necompletat -' }
 
@@ -49,7 +49,6 @@ export default function EntryTemplateModal({
   const isExpense = kind === 'expense'
 
   const [name, setName] = useState(template?.name ?? '')
-  const [person, setPerson] = useState(template?.person ?? '')
   const [amount, setAmount] = useState(toDisplayAmount(template?.amount ?? ''))
   const [note, setNote] = useState(template?.note ?? '')
   const [category, setCategory] = useState(template?.category ?? '')
@@ -58,7 +57,6 @@ export default function EntryTemplateModal({
   const [incomeSource, setIncomeSource] = useState(
     template?.income_source ?? '',
   )
-  const [personOptions, setPersonOptions] = useState<SelectOption[]>([NONE])
   const [categoryOptions, setCategoryOptions] = useState<SelectOption[]>([NONE])
   const [subcategoryOptions, setSubcategoryOptions] = useState<SelectOption[]>([
     NONE,
@@ -72,27 +70,14 @@ export default function EntryTemplateModal({
   useEffect(() => {
     let ignore = false
 
-    const nomenclator = isExpense ? fetchCategories() : fetchIncomeSources()
+    const nomenclator: Promise<NomenclatorItem[]> = isExpense
+      ? fetchCategories()
+      : fetchIncomeSources()
     const current = isExpense ? template?.category : template?.income_source
 
-    Promise.all([fetchCurrentHousehold(), nomenclator])
-      .then(([household, items]) => {
+    nomenclator
+      .then((items) => {
         if (ignore) return
-
-        const people = household.members.map((m) => ({
-          value: m.id,
-          label: m.username,
-        }))
-        if (
-          template?.person &&
-          !people.some((p) => p.value === template.person)
-        ) {
-          people.push({
-            value: template.person,
-            label: template.person_name ?? '',
-          })
-        }
-        setPersonOptions([NONE, ...people])
 
         const options = [
           NONE,
@@ -150,7 +135,6 @@ export default function EntryTemplateModal({
 
     const changes: Omit<EntryTemplateInput, 'kind'> = {
       name: name.trim(),
-      person,
       amount: toApiAmount(amount),
       note: note.trim(),
       category: isExpense ? category : '',
@@ -235,13 +219,6 @@ export default function EntryTemplateModal({
           />
         )}
 
-        <Select
-          label="Persoană"
-          value={person}
-          options={personOptions}
-          onChange={setPerson}
-          error={getErrorMessage(error, 'person')}
-        />
         <TextField
           label="Sumă (lei)"
           inputMode="decimal"

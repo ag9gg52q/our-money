@@ -85,12 +85,9 @@ export default function IncomeModal({
     }
   }, [income])
 
-  // Template-ul înlocuiește câmpurile pe care le precompletează; data rămâne.
+  // Template-ul înlocuiește câmpurile pe care le precompletează; data și persoana rămân.
   function applyTemplate(template: EntryTemplate) {
     setIncomeSource(availableValue(template.income_source, incomeSourceOptions))
-    setPerson(
-      availableValue(template.person, personOptions) || (user?.id ?? ''),
-    )
     setAmount(toDisplayAmount(template.amount ?? ''))
     setNote(template.note)
     setError(null)

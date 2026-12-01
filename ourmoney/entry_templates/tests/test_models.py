@@ -53,7 +53,6 @@ def test_template_with_only_name_and_kind_is_saved(household):
     template = make_template(household)
 
     template.refresh_from_db()
-    assert template.person is None
     assert template.amount is None
     assert template.category is None
     assert template.subcategory is None
@@ -63,10 +62,9 @@ def test_template_with_only_name_and_kind_is_saved(household):
     assert str(template) == 'Chirie'
 
 
-def test_expense_template_keeps_all_its_fields(household, person, category, subcategory):
+def test_expense_template_keeps_all_its_fields(household, category, subcategory):
     template = make_template(
         household,
-        person=person,
         amount=Decimal('2200.00'),
         category=category,
         subcategory=subcategory,
@@ -80,10 +78,8 @@ def test_expense_template_keeps_all_its_fields(household, person, category, subc
     assert template.amount == Decimal('2200.00')
 
 
-def test_income_template_keeps_its_source(household, person, income_source):
-    template = make_template(
-        household, kind=INCOME, name='Salariu', person=person, income_source=income_source
-    )
+def test_income_template_keeps_its_source(household, income_source):
+    template = make_template(household, kind=INCOME, name='Salariu', income_source=income_source)
 
     template.refresh_from_db()
     assert template.income_source == income_source

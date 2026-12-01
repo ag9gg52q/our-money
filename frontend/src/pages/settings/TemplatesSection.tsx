@@ -37,14 +37,9 @@ function templateRows(template: EntryTemplate): Row[] {
     empty: 'se completează',
     numeric: true,
   }
-  const person: Row = { label: 'Persoană', value: template.person_name }
 
   if (template.kind === 'income') {
-    return [
-      { label: 'Sursă', value: template.income_source_name },
-      amount,
-      person,
-    ]
+    return [{ label: 'Sursă', value: template.income_source_name }, amount]
   }
 
   const category = template.subcategory_name
@@ -54,7 +49,6 @@ function templateRows(template: EntryTemplate): Row[] {
     { label: 'Categorie', value: category },
     { label: 'Magazin', value: template.store || null },
     amount,
-    person,
   ]
 }
 

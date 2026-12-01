@@ -161,15 +161,12 @@ def test_list_rejects_unknown_kind(admin):
 
 
 def test_list_returns_names_for_display(admin, category, subcategory):
-    make_template(
-        admin.household, person=admin, category=category, subcategory=subcategory, amount='2200'
-    )
+    make_template(admin.household, category=category, subcategory=subcategory, amount='2200')
 
     response = client_for(admin).get(LIST_URL)
 
     template = response.data[0]
     assert template['kind'] == EXPENSE
-    assert template['person_name'] == 'admin'
     assert template['category_name'] == 'Locuință'
     assert template['subcategory_name'] == 'Chirie'
     assert template['income_source_name'] is None
@@ -183,7 +180,7 @@ def test_admin_creates_expense_template(admin, category, subcategory):
     data = {
         'kind': EXPENSE,
         'name': 'Chirie',
-        'person': str(admin.id),
+        'person': str(admin.id),  # ignorat: template-ul nu are persoană
         'amount': '2200.00',
         'category': str(category.id),
         'subcategory': str(subcategory.id),
@@ -199,6 +196,7 @@ def test_admin_creates_expense_template(admin, category, subcategory):
     assert template.subcategory == subcategory
     assert response.data['id'] == str(template.id)
     assert response.data['category_name'] == 'Locuință'
+    assert 'person' not in response.data
 
 
 def test_admin_creates_income_template(admin, salary):
@@ -214,7 +212,6 @@ def test_admin_creates_template_from_empty_form_fields(admin):
     data = {
         'kind': EXPENSE,
         'name': 'Cumpărături',
-        'person': '',
         'amount': '',
         'category': '',
         'subcategory': '',

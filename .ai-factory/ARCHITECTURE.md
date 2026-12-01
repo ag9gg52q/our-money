@@ -2,9 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-11-30 — template-urile de cheltuieli și venituri: API-ul (app-ul
+> Ultima actualizare: 2026-12-01 — template-urile de cheltuieli și venituri: API-ul (app-ul
 > `entry_templates`), Setări sistem → Template-uri și dropdown-ul de template-uri din modalurile de
-> adăugare a cheltuielii și a venitului.
+> adăugare a cheltuielii și a venitului; template-urile nu au persoană (rămâne cea aleasă în formular).
 
 ## Prezentare generală
 
@@ -203,7 +203,7 @@ our-money/
 │   │                              #   ștergere, izolare, CSRF, 405
 │   ├── entry_templates/           # Template-urile de cheltuieli și venituri
 │   │   ├── models.py              # EntryTemplate: id UUID, household (FK, CASCADE), kind (expense / income),
-│   │   │                          #   name (max 50, obligatoriu), apoi toate opționale: person (FK user),
+│   │   │                          #   name (max 50, obligatoriu), apoi toate opționale:
 │   │   │                          #   amount (Decimal 12,2, null), note; doar cheltuială: category,
 │   │   │                          #   subcategory, store; doar venit: income_source. FK-urile opționale
 │   │   │                          #   SET_NULL; related_name='entry_templates'; ordonare după nume.
@@ -212,7 +212,7 @@ our-money/
 │   │   ├── selectors.py           # household_entry_templates(kind=None) + select_related pe toate FK-urile
 │   │   ├── services.py            # create_/update_/delete_entry_template()
 │   │   ├── serializers.py         # EntryTemplateSerializer: id-uri + *_name; '' → None la câmpurile opționale;
-│   │   │                          #   persoană / nomenclatoare doar din gospodărie, active (la editare se
+│   │   │                          #   nomenclatoarele doar din gospodărie, active (la editare se
 │   │   │                          #   pot păstra cele curente); kind read-only la editare; nume unic pe tip;
 │   │   │                          #   câmpurile celuilalt tip respinse pe câmp; subcategoria cere categoria
 │   │   │                          #   ei. EntryTemplateFilterSerializer: ?kind=
@@ -321,7 +321,7 @@ our-money/
 │       │                             #   categories/CategoryModal.module.css
 │       ├── entry_templates/
 │       │   ├── EntryTemplateModal.tsx # Adăugare / editare: nume + câmpurile tipului (cheltuială: categorie →
-│       │   │                      #   subcategorie, magazin; venit: sursă de venit), persoană, sumă, notă; toate
+│       │   │                      #   subcategorie, magazin; venit: sursă de venit), sumă, notă; fără persoană; toate
 │       │   │                      #   opționale („- Necompletat -” = ''); tipul vine din prop la adăugare și nu se
 │       │   │                      #   schimbă la editare; câmpurile celuilalt tip se trimit goale → onSaved(template)
 │       │   ├── DeleteEntryTemplateModal.tsx # Confirmarea ștergerii definitive → deleteEntryTemplate() → onDeleted()
@@ -338,7 +338,7 @@ our-money/
 │       │   │                      #   fără bifă trimite debts: []; opțiunile active + valoarea curentă la editare;
 │       │   │                      #   erori pe câmp și pe rândurile datoriilor → onSaved(); la adăugare,
 │       │   │                      #   TemplatePicker în header: template-ul înlocuiește categoria, subcategoria,
-│       │   │                      #   persoana (goală → userul curent), suma, magazinul și nota; data și datoriile rămân
+│       │   │                      #   suma, magazinul și nota; data, persoana și datoriile rămân
 │       │   ├── DebtRows.tsx       # Rândurile datoriilor: membru (fără plătitor) sau „Altcineva” + nume, sumă, ștergere;
 │       │   │                      #   „+ Adaugă persoană”
 │       │   ├── debts.ts           # Rândul din formular ↔ datoria din API (toDebtRow, toDebtInput), erorile
@@ -358,7 +358,7 @@ our-money/
 │       │   ├── IncomeModal.tsx    # Adăugare / editare: dată (implicit azi), sursă de venit, persoană (implicit
 │       │   │                      #   userul curent), notă, sumă cu virgulă (trimisă cu punct); opțiunile active
 │       │   │                      #   + valoarea curentă la editare; erori pe câmp → onSaved(); la adăugare,
-│       │   │                      #   TemplatePicker în header: template-ul înlocuiește sursa, persoana, suma și nota
+│       │   │                      #   TemplatePicker în header: template-ul înlocuiește sursa, suma și nota
 │       │   ├── DeleteIncomeModal.tsx # Confirmarea ștergerii (sumă, dată, sursă) → deleteIncome() → onDeleted()
 │       │   └── IncomeModal.module.css # Stiluri comune celor două modale
 │       ├── savings/               # Economiile (doar admin), deschise din pagina Venituri
@@ -519,8 +519,8 @@ rolul (signal-ul `pre_delete` din `households/signals.py`, care rulează la oric
 | POST | `/api/v1/savings/` | admin, cu CSRF | corp `{date, person, amount, note?}`; `201` mișcarea; `400` sumă 0, persoană din altă gospodărie sau `{amount: ["Soldul economiilor nu poate deveni negativ."]}` |
 | PATCH | `/api/v1/savings/<id>/` | admin, cu CSRF | oricare dintre câmpuri; `200` mișcarea; `400` sumă 0 sau sold negativ (sub `amount`); persoana curentă se poate păstra chiar dacă a plecat; `404` mișcarea altei gospodării |
 | DELETE | `/api/v1/savings/<id>/` | admin, cu CSRF | `204`; `400 {non_field_errors}` dacă soldul ar deveni negativ; `404` mișcarea altei gospodării |
-| GET | `/api/v1/entry-templates/` | membru al gospodăriei | parametru opțional `kind` (`expense` / `income`); `200 [{id, kind, name, person, person_name, amount, note, category, category_name, subcategory, subcategory_name, store, income_source, income_source_name}]` — câmpurile necompletate `null` (sau `""` la text), suma ca text cu 2 zecimale; ordonate după nume; `400` tip necunoscut |
-| POST | `/api/v1/entry-templates/` | admin, cu CSRF | corp `{kind, name, person?, amount?, note?, category?, subcategory?, store?, income_source?}` (`""` = necompletat); `201` template-ul; `400` nume duplicat pe același tip, sumă ≤ 0, câmpuri ale celuilalt tip, subcategorie fără categorie sau din altă categorie, persoană / nomenclator din altă gospodărie sau dezactivat; `403` membru |
+| GET | `/api/v1/entry-templates/` | membru al gospodăriei | parametru opțional `kind` (`expense` / `income`); `200 [{id, kind, name, amount, note, category, category_name, subcategory, subcategory_name, store, income_source, income_source_name}]` — câmpurile necompletate `null` (sau `""` la text), suma ca text cu 2 zecimale; ordonate după nume; `400` tip necunoscut |
+| POST | `/api/v1/entry-templates/` | admin, cu CSRF | corp `{kind, name, amount?, note?, category?, subcategory?, store?, income_source?}` (`""` = necompletat); `201` template-ul; `400` nume duplicat pe același tip, sumă ≤ 0, câmpuri ale celuilalt tip, subcategorie fără categorie sau din altă categorie, nomenclator din altă gospodărie sau dezactivat; `403` membru |
 | PATCH | `/api/v1/entry-templates/<id>/` | admin, cu CSRF | oricare dintre câmpuri, mai puțin `kind` (ignorat — tipul nu se schimbă); `200` template-ul; aceleași reguli ca la POST; nomenclatoarele curente se pot păstra chiar dacă sunt dezactivate; `404` template-ul altei gospodării |
 | DELETE | `/api/v1/entry-templates/<id>/` | admin, cu CSRF | `204` (ștergere definitivă); `404` template-ul altei gospodării |
 

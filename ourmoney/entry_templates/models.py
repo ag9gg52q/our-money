@@ -1,6 +1,5 @@
 import uuid
 
-from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -16,13 +15,6 @@ class EntryTemplate(models.Model):
     )
     kind = models.CharField(choices=Kind.choices, max_length=10)
     name = models.CharField(max_length=50)
-    person = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        related_name='entry_templates',
-        on_delete=models.SET_NULL,
-    )
     amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     note = models.CharField(max_length=255, blank=True)
     category = models.ForeignKey(

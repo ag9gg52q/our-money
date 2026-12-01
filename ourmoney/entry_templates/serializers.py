@@ -5,21 +5,19 @@ from rest_framework import serializers
 
 from categories.selectors import household_categories
 from expenses.serializers import with_current
-from households.selectors import household_members
 from income_sources.selectors import household_income_sources
 from subcategories.selectors import household_subcategories
 
 from .models import EntryTemplate
 
 # Câmpuri opționale care, lăsate goale în formular, vin ca '' și trebuie tratate ca None.
-NULLABLE_FIELDS = ('person', 'amount', 'category', 'subcategory', 'income_source')
+NULLABLE_FIELDS = ('amount', 'category', 'subcategory', 'income_source')
 EXPENSE_ONLY_FIELDS = ('category', 'subcategory', 'store')
 NOT_FOR_INCOME = 'Câmpul nu se folosește la un template de venit.'
 NOT_FOR_EXPENSE = 'Câmpul nu se folosește la un template de cheltuială.'
 
 
 class EntryTemplateSerializer(serializers.ModelSerializer):
-    person_name = serializers.CharField(source='person.username', read_only=True, default=None)
     category_name = serializers.CharField(source='category.name', read_only=True, default=None)
     subcategory_name = serializers.CharField(
         source='subcategory.name', read_only=True, default=None
@@ -34,8 +32,6 @@ class EntryTemplateSerializer(serializers.ModelSerializer):
             'id',
             'kind',
             'name',
-            'person',
-            'person_name',
             'amount',
             'note',
             'category',
@@ -56,10 +52,6 @@ class EntryTemplateSerializer(serializers.ModelSerializer):
         household_id = self.context['request'].user.household_id
         current = self.instance if isinstance(self.instance, EntryTemplate) else None
 
-        self.fields['person'].queryset = with_current(
-            household_members(household_id=household_id),
-            getattr(current, 'person_id', None),
-        )
         self.fields['category'].queryset = with_current(
             household_categories(household_id=household_id).filter(is_active=True),
             getattr(current, 'category_id', None),

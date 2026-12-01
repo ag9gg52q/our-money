@@ -145,7 +145,7 @@ export default function ExpenseModal({
     )
   }
 
-  // Template-ul înlocuiește câmpurile pe care le precompletează; data și datoriile rămân.
+  // Template-ul înlocuiește câmpurile pe care le precompletează; data, persoana și datoriile rămân.
   // Câmpurile goale din template se golesc și în formular, ca să nu rămână
   // valori de la un template ales înainte.
   function applyTemplate(template: EntryTemplate) {
@@ -155,9 +155,6 @@ export default function ExpenseModal({
       setSubcategoryOptions([])
     }
     setSubcategory(nextCategory ? (template.subcategory ?? '') : '')
-    handlePersonChange(
-      availableValue(template.person, personOptions) || (user?.id ?? ''),
-    )
     setAmount(toDisplayAmount(template.amount ?? ''))
     setStore(template.store)
     setNote(template.note)

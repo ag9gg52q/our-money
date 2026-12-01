@@ -88,7 +88,6 @@ def test_full_expense_template_is_valid(admin, category, subcategory):
     data = {
         'kind': EXPENSE,
         'name': 'Chirie',
-        'person': str(admin.id),
         'amount': '2200.00',
         'note': 'Chirie lunară',
         'category': str(category.id),
@@ -106,7 +105,6 @@ def test_full_income_template_is_valid(admin, income_source):
     data = {
         'kind': INCOME,
         'name': 'Salariu',
-        'person': str(admin.id),
         'amount': '5000',
         'income_source': str(income_source.id),
     }
@@ -136,7 +134,6 @@ def test_empty_optional_fields_from_form_become_none(admin):
     data = {
         'kind': EXPENSE,
         'name': 'Cumpărături',
-        'person': '',
         'amount': '',
         'category': '',
         'subcategory': '',
@@ -145,7 +142,7 @@ def test_empty_optional_fields_from_form_become_none(admin):
     serializer = make_serializer(admin, data)
 
     assert serializer.is_valid(), serializer.errors
-    for field in ('person', 'amount', 'category', 'subcategory', 'income_source'):
+    for field in ('amount', 'category', 'subcategory', 'income_source'):
         assert serializer.validated_data[field] is None
 
 
@@ -288,14 +285,13 @@ def test_partial_update_of_income_template_ignores_expense_checks(admin, househo
 def foreign_data(stranger):
     category = Category.objects.create(household=stranger.household, name='Străină')
     return {
-        'person': stranger,
         'category': category,
         'subcategory': Subcategory.objects.create(category=category, name='Străină'),
         'income_source': IncomeSource.objects.create(household=stranger.household, name='Străină'),
     }
 
 
-@pytest.mark.parametrize('field', ['person', 'category', 'income_source'])
+@pytest.mark.parametrize('field', ['category', 'income_source'])
 def test_data_from_other_household_is_rejected(admin, foreign_data, field):
     kind = INCOME if field == 'income_source' else EXPENSE
     data = {'kind': kind, 'name': 'X', field: str(foreign_data[field].id)}
@@ -318,11 +314,12 @@ def test_subcategory_from_other_household_is_rejected(admin, foreign_data, categ
     assert 'subcategory' in serializer.errors
 
 
-def test_household_member_can_be_chosen_as_person(admin, member):
+def test_person_is_not_part_of_template(admin, member):
     data = {'kind': EXPENSE, 'name': 'Chirie', 'person': str(member.id)}
     serializer = make_serializer(admin, data)
 
     assert serializer.is_valid(), serializer.errors
+    assert 'person' not in serializer.validated_data
 
 
 # --- Nomenclatoare dezactivate ---
@@ -352,12 +349,9 @@ def test_inactive_income_source_already_saved_is_kept_on_update(admin, household
 
 
 def test_output_contains_names_for_display(admin, household, category, subcategory):
-    template = make_template(
-        household, person=admin, category=category, subcategory=subcategory, amount='55.00'
-    )
+    template = make_template(household, category=category, subcategory=subcategory, amount='55.00')
     data = EntryTemplateSerializer(template, context={'request': SimpleNamespace(user=admin)}).data
 
-    assert data['person_name'] == 'ion'
     assert data['category_name'] == 'Locuință'
     assert data['subcategory_name'] == 'Chirie'
     assert data['income_source_name'] is None
@@ -368,7 +362,6 @@ def test_output_names_are_none_when_fields_are_empty(admin, household):
     template = make_template(household)
     data = EntryTemplateSerializer(template, context={'request': SimpleNamespace(user=admin)}).data
 
-    assert data['person_name'] is None
     assert data['category_name'] is None
     assert data['subcategory_name'] is None
     assert data['amount'] is None

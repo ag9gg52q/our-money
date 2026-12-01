@@ -91,7 +91,7 @@ our-money/
 │   │   └── tests/            # teste pytest: model, API
 │   ├── entry_templates/      # Template-urile de cheltuieli și venituri
 │   │   ├── models.py         # EntryTemplate: tip (cheltuială / venit), nume unic pe tip; restul câmpurilor
-│   │   │                     #   opționale (persoană, sumă, notă; categorie, subcategorie, magazin / sursă de venit)
+│   │   │                     #   opționale (sumă, notă; categorie, subcategorie, magazin / sursă de venit)
 │   │   ├── selectors.py      # household_entry_templates() cu filtru opțional pe tip
 │   │   ├── services.py       # create_/update_/delete_entry_template()
 │   │   ├── serializers.py    # validarea template-ului (izolare pe gospodărie, câmpuri potrivite tipului) + filtrul

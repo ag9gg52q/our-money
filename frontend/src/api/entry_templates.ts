@@ -8,12 +8,10 @@ export type EntryTemplate = {
   name: string
   note: string
   store: string
-  person: string | null
   amount: string | null
   category: string | null
   subcategory: string | null
   income_source: string | null
-  person_name: string | null
   category_name: string | null
   subcategory_name: string | null
   income_source_name: string | null
@@ -23,7 +21,6 @@ export type EntryTemplateInput = Pick<
   EntryTemplate,
   | 'kind'
   | 'name'
-  | 'person'
   | 'amount'
   | 'note'
   | 'category'

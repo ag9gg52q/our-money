@@ -7,4 +7,4 @@ def household_entry_templates(*, household_id, kind=None):
     if kind:
         templates = templates.filter(kind=kind)
 
-    return templates.select_related('person', 'category', 'subcategory', 'income_source')
+    return templates.select_related('category', 'subcategory', 'income_source')
