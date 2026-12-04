@@ -2,7 +2,12 @@ import { Fragment, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { fetchCategories } from '../api/categories'
-import { type Expense, type ExpenseList, fetchExpenses } from '../api/expenses'
+import {
+  type Expense,
+  type ExpenseList,
+  type ExpenseOrdering,
+  fetchExpenses,
+} from '../api/expenses'
 import { fetchCurrentHousehold } from '../api/households'
 import Avatar from '../components/Avatar/Avatar'
 import Button from '../components/Button/Button'
@@ -11,6 +16,7 @@ import DeleteExpenseModal from '../expenses/DeleteExpenseModal'
 import DebtBadge from '../expenses/DebtBadge'
 import OpenDebtsModal from '../expenses/OpenDebtsModal'
 import ExpenseModal from '../expenses/ExpenseModal'
+import SortHeader from '../expenses/SortHeader'
 import { formatAmount, formatDate } from '../utils/format'
 import {
   currentMonth,
@@ -26,6 +32,13 @@ type LoadState = 'loading' | 'ready' | 'error'
 const ALL_CATEGORIES: SelectOption = { value: '', label: 'Toate categoriile' }
 const ALL_PEOPLE: SelectOption = { value: '', label: 'Toate persoanele' }
 
+const DEFAULT_ORDERING: ExpenseOrdering = '-date'
+const ORDERINGS: readonly string[] = ['date', '-date', 'amount', '-amount']
+
+function isOrdering(value: string | null): value is ExpenseOrdering {
+  return value !== null && ORDERINGS.includes(value)
+}
+
 export default function ExpensesPage() {
   const [data, setData] = useState<ExpenseList | null>(null)
   const [loadState, setLoadState] = useState<LoadState>('loading')
@@ -37,18 +50,22 @@ export default function ExpensesPage() {
   const [openNoteId, setOpenNoteId] = useState<string | null>(null)
   const [isDebtsOpen, setIsDebtsOpen] = useState(false)
 
-  // Filtrele stau în URL (?month=2026-11&category=...&person=...), nu în state.
+  // Filtrele și sortarea stau în URL (?month=2026-11&category=...&person=...&sort=amount), nu în state.
   const [searchParams, setSearchParams] = useSearchParams()
   const monthParam = searchParams.get('month')
   const month =
     monthParam && isValidMonth(monthParam) ? monthParam : currentMonth()
   const category = searchParams.get('category') ?? ''
   const person = searchParams.get('person') ?? ''
+  const sortParam = searchParams.get('sort')
+  const ordering = isOrdering(sortParam) ? sortParam : DEFAULT_ORDERING
+
+  const openDebtsCount = data?.open_debts_count ?? 0
 
   useEffect(() => {
     let ignore = false
 
-    fetchExpenses({ ...monthRange(month), category, person })
+    fetchExpenses({ ...monthRange(month), category, person, ordering })
       .then((list) => {
         if (ignore) return
         setData(list)
@@ -61,7 +78,7 @@ export default function ExpensesPage() {
     return () => {
       ignore = true
     }
-  }, [month, category, person, reloadKey])
+  }, [month, category, person, ordering, reloadKey])
 
   useEffect(() => {
     let ignore = false
@@ -84,6 +101,10 @@ export default function ExpensesPage() {
       ignore = true
     }
   }, [])
+
+  function updateSort(next: ExpenseOrdering) {
+    updateFilter('sort', next === DEFAULT_ORDERING ? '' : next)
+  }
 
   function updateFilter(key: string, value: string) {
     setSearchParams((prev) => {
@@ -123,9 +144,18 @@ export default function ExpensesPage() {
           <Button
             type="button"
             variant="secondary"
+            className={styles.debtsButton}
             onClick={() => setIsDebtsOpen(true)}
           >
             Datorii deschise
+            {openDebtsCount > 0 && (
+              <>
+                <span className={styles.debtsCount} aria-hidden="true">
+                  {openDebtsCount}
+                </span>
+                <span className={styles.srOnly}>: {openDebtsCount}</span>
+              </>
+            )}
           </Button>
           <Button type="button" onClick={() => setEditing('new')}>
             <svg
@@ -229,6 +259,7 @@ export default function ExpensesPage() {
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <colgroup>
+                <col className={styles.colNumber} />
                 <col className={styles.colPerson} />
                 <col className={styles.colDate} />
                 <col />
@@ -238,28 +269,46 @@ export default function ExpensesPage() {
               </colgroup>
               <thead>
                 <tr>
+                  <th scope="col" className={styles.number}>
+                    <span aria-hidden="true">#</span>
+                    <span className={styles.srOnly}>Număr</span>
+                  </th>
                   <th scope="col">
                     <span className={styles.srOnly}>Persoană</span>
                   </th>
-                  <th scope="col">Data</th>
+                  <SortHeader
+                    label="Data"
+                    field="date"
+                    ordering={ordering}
+                    onSort={updateSort}
+                  />
                   <th scope="col">Categorie</th>
                   <th scope="col">Magazin</th>
-                  <th scope="col" className={styles.amount}>
-                    Sumă
-                  </th>
+                  <SortHeader
+                    label="Sumă"
+                    field="amount"
+                    ordering={ordering}
+                    onSort={updateSort}
+                    className={styles.amount}
+                  />
                   <th scope="col">
                     <span className={styles.srOnly}>Acțiuni</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {data.expenses.map((expense) => (
+                {data.expenses.map((expense, index) => (
                   <Fragment key={expense.id}>
                     <tr
                       className={
                         openNoteId === expense.id ? styles.rowOpen : undefined
                       }
                     >
+                      {/* Enumerare simplă, descrescătoare de sus în jos: la sortarea implicită,
+                          ultima cheltuială adăugată e sus, cu numărul cel mai mare. */}
+                      <td className={styles.number}>
+                        {data.expenses.length - index}
+                      </td>
                       <td>
                         <Avatar name={expense.person_name} />
                       </td>
@@ -394,7 +443,7 @@ export default function ExpensesPage() {
                     </tr>
                     {openNoteId === expense.id && (
                       <tr id={`note-${expense.id}`} className={styles.noteRow}>
-                        <td colSpan={6}>
+                        <td colSpan={7}>
                           <p className={styles.noteText}>{expense.note}</p>
                         </td>
                       </tr>
@@ -404,7 +453,7 @@ export default function ExpensesPage() {
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row" colSpan={4}>
+                  <th scope="row" colSpan={5}>
                     Total
                   </th>
                   <td className={styles.amount}>{formatAmount(data.total)}</td>

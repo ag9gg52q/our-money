@@ -2,9 +2,10 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-01 — template-urile de cheltuieli și venituri: API-ul (app-ul
-> `entry_templates`), Setări sistem → Template-uri și dropdown-ul de template-uri din modalurile de
-> adăugare a cheltuielii și a venitului; template-urile nu au persoană (rămâne cea aleasă în formular).
+> Ultima actualizare: 2026-12-04 — cheltuielile: enumerarea rândurilor, sortare după
+> dată / sumă, bulina cu numărul datoriilor deschise; întoarcerea datoriei nu mai modifică
+> cheltuiala inițială, ci creează un venit pentru plătitor, din sursa „Datorie”
+> creată automat de aplicație (și o cheltuială pentru datornicul membru).
 
 ## Prezentare generală
 
@@ -27,8 +28,8 @@ Proiectul are două aplicații independente care comunică doar prin API REST:
   tab-urile Nomenclatoare / Template-uri / Rapoarte; în Nomenclatoare funcționează Categorii,
   Subcategorii, Surse de venit și Gospodărie — codul de invitație și membrii; în Template-uri,
   template-urile de cheltuială și de venit: adăugare, editare, ștergere), Cheltuieli (pentru
-  orice membru: listă pe lună cu filtre și total, adăugare — opțional pornind de la un template —,
-  editare, ștergere), Venituri (pentru
+  orice membru: listă pe lună cu filtre, sortare după dată / sumă, numerotare și total, adăugare —
+  opțional pornind de la un template —, editare, ștergere; datoriile deschise, cu numărul lor pe buton), Venituri (pentru
   orice membru: listă pe lună cu filtru pe persoană și total, adăugare, editare, ștergere; pentru admin,
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
@@ -109,7 +110,9 @@ our-money/
 │   │   │                          #   name (max 50), is_active, created_at; nume unic per gospodărie,
 │   │   │                          #   fără diferență de majuscule (UniqueConstraint cu Lower('name'))
 │   │   ├── selectors.py           # household_income_sources(): sursele de venit ale unei gospodării
-│   │   ├── services.py            # create_income_source(), update_income_source() (doar câmpurile primite)
+│   │   ├── services.py            # create_income_source(), update_income_source() (doar câmpurile primite);
+│   │   │                          #   debt_income_source() — sursa „Datorie” a gospodăriei (după nume, fără
+│   │   │                          #   majuscule), creată la prima datorie întoarsă
 │   │   ├── serializers.py         # IncomeSourceSerializer: id (citire), name, is_active; nume duplicat → 400
 │   │   ├── views.py               # IncomeSourceListView (GET, POST), IncomeSourceDetailView (PATCH)
 │   │   ├── urls.py                # '' (income-source-list), '<uuid:pk>/' (income-source-detail)
@@ -131,17 +134,20 @@ our-money/
 │   │   │                          #   o singură datorie deschisă per persoană pe cheltuială (UniqueConstraint parțial,
 │   │   │                          #   numele fără diferență de majuscule); ordonare created_at
 │   │   ├── selectors.py           # household_expenses(): cheltuielile gospodăriei cu filtre opționale (date_from,
-│   │   │                          #   date_to, category, subcategory, person) + select_related + Prefetch(debts cu
-│   │   │                          #   debtor); expenses_total() (Sum); household_debts(); household_open_debts()
+│   │   │                          #   date_to, category, subcategory, person) și sortare opțională (ordering, la egalitate
+│   │   │                          #   cele adăugate mai recent primele) + select_related + Prefetch(debts cu
+│   │   │                          #   debtor); expenses_total() (Sum); household_debts(); open_debts_count(); household_open_debts()
 │   │   │                          #   (deschise, din toate lunile, cele mai noi cheltuieli primele)
 │   │   ├── services.py            # create_expense(), update_expense() — atomic, cu datoriile: lista primită devine
 │   │   │                          #   starea datoriilor deschise (cu id → editare, fără id → nouă, lipsă → ștearsă;
 │   │   │                          #   cele închise nu se ating); după scriere: suma datoriilor deschise <= suma
 │   │   │                          #   cheltuielii, plătitorul nu își datorează sieși; delete_expense();
-│   │   │                          #   settle_debt() — select_for_update pe cheltuială și datorie; parțial → rândul
-│   │   │                          #   întors + un rând deschis cu restul; membru: toată suma → cheltuiala trece pe el
-│   │   │                          #   și datoriile ei se șterg, altfel copie identică pe el + originalul scade; extern: originalul scade,
-│   │   │                          #   la 0 se șterge; cancel_debt() — doar status, cheltuiala rămâne
+│   │   │                          #   settle_debt(amount, date) — select_for_update pe datorie; cheltuiala
+│   │   │                          #   inițială nu se modifică; parțial → rândul întors + un rând deschis cu restul;
+│   │   │                          #   plătitorul primește un venit (incomes.services.create_income) la data aleasă,
+│   │   │                          #   din sursa „Datorie” (income_sources.services.debt_income_source);
+│   │   │                          #   datornicul membru primește și o cheltuială cu aceeași sumă și dată (categoria,
+│   │   │                          #   subcategoria, magazinul, linkul cheltuielii inițiale); cancel_debt() — doar status
 │   │   ├── serializers.py         # ExpenseSerializer: id-uri + person_name / category_name / subcategory_name;
 │   │   │                          #   persoană, categorie, subcategorie doar din gospodărie și active (la editare
 │   │   │                          #   se poate păstra valoarea curentă); subcategoria trebuie să fie a categoriei;
@@ -150,8 +156,9 @@ our-money/
 │   │   │                          #   debts: ExpenseDebtSerializer (id opțional, membru doar din gospodărie, exact unul
 │   │   │                          #   dintre debtor / debtor_name, sumă >= 0.01, debtor_label pentru afișare);
 │   │   │                          #   validate_debts(): aceeași persoană o singură dată în listă;
-│   │   │                          #   OpenDebtSerializer (+ detaliile cheltuielii), SettleDebtSerializer (amount);
-│   │   │                          #   ExpenseFilterSerializer: parametrii de filtrare, date_from <= date_to
+│   │   │                          #   OpenDebtSerializer (+ detaliile cheltuielii), SettleDebtSerializer (amount, date);
+│   │   │                          #   ExpenseFilterSerializer: parametrii de filtrare, date_from <= date_to, ordering
+│   │   │                          #   (date, -date, amount, -amount)
 │   │   ├── views.py               # ExpenseListView (GET, POST), ExpenseDetailView (PATCH, DELETE), OpenDebtListView
 │   │   │                          #   (GET), DebtSettleView (POST), DebtCancelView (POST) — orice membru
 │   │   ├── urls.py                # '' (expense-list), 'debts/' (debt-list), 'debts/<uuid:pk>/settle/' (debt-settle),
@@ -161,7 +168,8 @@ our-money/
 │   │   └── tests/
 │   │       ├── test_models.py     # câmpuri, ordonare, sumă > 0, RESTRICT, CASCADE la gospodărie; constrângerile datoriei
 │   │       └── test_api.py        # listare, filtre, total, adăugare, editare, ștergere, izolare, CSRF, 405;
-│   │                              #   datorii: validare, editare, datorii deschise, întoarcere (toate cazurile), anulare
+│   │                              #   sortare, numărul datoriilor deschise; datorii: validare, editare, datorii deschise,
+│   │                              #   întoarcere (venit / cheltuială generate, dată, sursă de venit), anulare
 │   ├── incomes/                   # Veniturile gospodăriei
 │   │   ├── models.py              # Income: id UUID, household (FK, CASCADE), date, person (FK user, PROTECT),
 │   │   │                          #   income_source (FK, RESTRICT — nu se poate șterge cât are venituri),
@@ -348,7 +356,8 @@ our-money/
 │       │   ├── OpenDebtsModal.tsx # Popup-ul „Datorii deschise” (size="wide"): datoriile din toate lunile, cu
 │       │   │                      #   „Întoarsă” și anulare; după fiecare acțiune se reîncarcă și anunță pagina (onChanged)
 │       │   ├── SettleDebtModal.tsx # Confirmarea întoarcerii: suma precompletată, modificabilă (parțial → restul
-│       │   │                       #   rămâne deschis) → settleDebt()
+│       │   │                       #   rămâne deschis), data (azi) → settleDebt()
+│       │   ├── SortHeader.tsx     # Capul unei coloane sortabile (buton + aria-sort): desc, apoi asc
 │       │   ├── CancelDebtModal.tsx # Confirmarea anulării (cheltuiala rămâne neschimbată) → cancelDebt()
 │       │   ├── DeleteExpenseModal.tsx # Confirmarea ștergerii (sumă, dată, categorie) → deleteExpense() → onDeleted()
 │       │   ├── ExpenseModal.module.css # Stiluri comune modalurilor cheltuielii și ale datoriilor
@@ -382,13 +391,14 @@ our-money/
 │       ├── pages/
 │       │   ├── HomePage.tsx       # Acasă: data, „Bună ziua, {username}”, acțiuni rapide (cheltuială → /expenses,
 │       │   │                      #   venit → /incomes, Setări sistem pentru admin), bloc gol pentru rapoarte
-│       │   ├── ExpensesPage.tsx   # Cheltuieli: filtrele în URL (?month, ?category, ?person), luna cu săgeți,
-│       │   │                      #   tabel cu lățimi fixe (avatarul persoanei, dată, categorie / subcategorie,
-│       │   │                      #   magazin, sumă, acțiuni) cu total; lângă magazin, eticheta „Bon” deschide
+│       │   ├── ExpensesPage.tsx   # Cheltuieli: filtrele și sortarea în URL (?month, ?category, ?person, ?sort), luna cu săgeți,
+│       │   │                      #   tabel cu lățimi fixe (numărul rândului, descrescător de sus în jos — nu e salvat,
+│       │   │                      #   la sortarea implicită ultima adăugată e sus, cu numărul cel mai mare —, avatarul persoanei, dată sortabilă, categorie / subcategorie,
+│       │   │                      #   magazin, sumă sortabilă, acțiuni) cu total; lângă magazin, eticheta „Bon” deschide
 │       │   │                      #   linkul bonului în tab nou (noopener noreferrer); lângă sumă, eticheta „Datorie”
 │       │   │                      #   (DebtBadge); nota se deschide sub rând la cerere;
 │       │   │                      #   ExpenseModal / DeleteExpenseModal, apoi lista se reîncarcă (reloadKey);
-│       │   │                      #   butonul „Datorii deschise” deschide OpenDebtsModal
+│       │   │                      #   butonul „Datorii deschise” (cu bulina open_debts_count) deschide OpenDebtsModal
 │       │   ├── IncomesPage.tsx    # Venituri: filtrele în URL (?month, ?person), luna cu săgeți, tabel (avatarul
 │       │   │                      #   persoanei, dată, sursă, sumă, acțiuni) cu total; nota se deschide sub rând;
 │       │   │                      #   IncomeModal / DeleteIncomeModal, apoi lista se reîncarcă (reloadKey);
@@ -435,7 +445,7 @@ our-money/
 │           ├── income_sources.ts  # fetchIncomeSources(), createIncomeSource(), updateIncomeSource() + tipul IncomeSource
 │           ├── expenses.ts        # fetchExpenses(filtre), createExpense(), updateExpense(), deleteExpense(),
 │           │                      #   fetchOpenDebts(), settleDebt(), cancelDebt() + tipurile
-│           │                      #   Expense, ExpenseList, ExpenseFilters, ExpenseInput
+│           │                      #   Expense, ExpenseList, ExpenseFilters, ExpenseOrdering, ExpenseInput, SettleDebtInput
 │           ├── incomes.ts         # fetchIncomes(filtre), createIncome(), updateIncome(), deleteIncome() + tipurile
 │           │                      #   Income, IncomeList, IncomeFilters, IncomeInput
 │           ├── savings.ts         # fetchSavingsEntries(), createSavingsEntry(), updateSavingsEntry(),
@@ -504,12 +514,12 @@ rolul (signal-ul `pre_delete` din `households/signals.py`, care rulează la oric
 | GET | `/api/v1/income-sources/` | membru al gospodăriei | `200 [{id, name, is_active}]` — doar sursele de venit ale gospodăriei, după nume; `403` fără gospodărie |
 | POST | `/api/v1/income-sources/` | admin, cu CSRF | corp `{name}`; `201 {id, name, is_active}`; `400` nume invalid sau duplicat (sub `name`); `403` membru |
 | PATCH | `/api/v1/income-sources/<id>/` | admin, cu CSRF | corp `{name?, is_active?}`; `200` sursa de venit; `404` sursa altei gospodării; nu există `DELETE` (se dezactivează) |
-| GET | `/api/v1/expenses/` | membru al gospodăriei | parametri opționali `date_from`, `date_to` (inclusiv), `category`, `subcategory`, `person`; `200 {expenses: [{id, date, amount, store, note, link, person, person_name, category, category_name, subcategory, subcategory_name, debts: [{id, debtor, debtor_name, debtor_label, amount, status, settled_at}]}], total}` — `debts` cu tot istoricul (deschise, întoarse, anulate) — sumele ca text cu 2 zecimale, cele mai noi primele; `400` parametru invalid sau `date_to` înainte de `date_from` |
+| GET | `/api/v1/expenses/` | membru al gospodăriei | parametri opționali `date_from`, `date_to` (inclusiv), `category`, `subcategory`, `person`, `ordering` (`date`, `-date`, `amount`, `-amount`; implicit cele mai noi primele); `200 {expenses: [{id, date, amount, store, note, link, person, person_name, category, category_name, subcategory, subcategory_name, debts: [{id, debtor, debtor_name, debtor_label, amount, status, settled_at}]}], total, open_debts_count}` — `open_debts_count` pe toată gospodăria, indiferent de filtre — `debts` cu tot istoricul (deschise, întoarse, anulate) — sumele ca text cu 2 zecimale, cele mai noi primele; `400` parametru invalid sau `date_to` înainte de `date_from` |
 | POST | `/api/v1/expenses/` | membru, cu CSRF | corp `{date, person, category, subcategory, amount, store, note?, link?, debts?: [{debtor sau debtor_name, amount}]}`; `201` cheltuiala; `400` sumă ≤ 0, link care nu e http(s) sau are peste 1000 de caractere, persoană / categorie / subcategorie din altă gospodărie sau dezactivată, subcategorie din altă categorie; datorii: fără membru și nume sau cu ambele, membru din altă gospodărie, aceeași persoană de două ori, totalul peste suma cheltuielii, plătitorul ca datornic (erorile unui rând sub `debts.<index>`, cele de listă sub `debts`) |
 | PATCH | `/api/v1/expenses/<id>/` | membru, cu CSRF | oricare dintre câmpuri; `debts` (dacă e trimis) înlocuiește datoriile deschise: rândurile cu `id` se editează, cele fără se adaugă, cele lipsă se șterg, cele închise rămân; `200` cheltuiala; categoria / subcategoria / persoana curentă se pot păstra chiar dacă sunt dezactivate sau persoana a plecat; `400` aceleași reguli ale datoriilor (verificate și când se schimbă doar suma sau persoana), `id` care nu e o datorie deschisă a cheltuielii; `404` cheltuiala altei gospodării |
 | DELETE | `/api/v1/expenses/<id>/` | membru, cu CSRF | `204` (datoriile se șterg odată cu ea); `404` cheltuiala altei gospodării |
 | GET | `/api/v1/expenses/debts/` | membru al gospodăriei | `200 {debts: [{id, debtor, debtor_name, debtor_label, amount, status, settled_at, expense, expense_date, expense_store, expense_amount, payer_name}]}` — doar datoriile deschise, din toate lunile, cele mai noi cheltuieli primele |
-| POST | `/api/v1/expenses/debts/<id>/settle/` | membru, cu CSRF | corp `{amount}`; `204`; datoria devine întoarsă, iar cheltuiala se ajustează (membru: trece pe el, fără datoriile ei, sau primește o copie cu partea lui; extern: scade, la 0 se șterge); sumă mai mică → restul rămâne deschis pe un rând nou; `400` sumă ≤ 0, peste datorie (sub `amount`), datorie deja închisă (sub `non_field_errors`); `404` datoria altei gospodării |
+| POST | `/api/v1/expenses/debts/<id>/settle/` | membru, cu CSRF | corp `{amount, date}`; `204`; datoria devine întoarsă la `date`, cheltuiala inițială rămâne neschimbată; plătitorul primește un venit din sursa „Datorie” (creată automat dacă gospodăria nu o are; dacă există, chiar dezactivată, e refolosită), iar datornicul membru o cheltuială cu aceeași sumă, ambele la `date`; sumă mai mică → restul rămâne deschis pe un rând nou; `400` sumă ≤ 0, peste datorie (sub `amount`), dată lipsă / invalidă, datorie deja închisă (sub `non_field_errors`); `404` datoria altei gospodării |
 | POST | `/api/v1/expenses/debts/<id>/cancel/` | membru, cu CSRF | `204`; datoria devine anulată, cheltuiala nu se schimbă; `400` datorie deja închisă; `404` datoria altei gospodării |
 | GET | `/api/v1/incomes/` | membru al gospodăriei | parametri opționali `date_from`, `date_to` (inclusiv), `person`; `200 {incomes: [{id, date, amount, note, person, person_name, income_source, income_source_name}], total}` — sumele ca text cu 2 zecimale, cele mai noi primele; `400` parametru invalid sau `date_to` înainte de `date_from` |
 | POST | `/api/v1/incomes/` | membru, cu CSRF | corp `{date, person, income_source, amount, note?}`; `201` venitul; `400` sumă ≤ 0, persoană / sursă din altă gospodărie sau sursă dezactivată |
@@ -557,7 +567,7 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 - **Teste:** pytest + pytest-django, rulate din rădăcina repo-ului; `pytest.ini` setează
   `DJANGO_SETTINGS_MODULE = ourmoney.settings` și `pythonpath = ourmoney`. Fixture-urile comune sunt
   în `ourmoney/conftest.py`: `api_client` (fără CSRF), `csrf_client` (CSRF activ, ca browserul),
-  `user` (cont fără rol, parola `PASSWORD`). 557 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
+  `user` (cont fără rol, parola `PASSWORD`). 572 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
 - **Dependențe:** `ourmoney/requirements.txt` — dependențele aplicației (Django, djangorestframework,
   psycopg[binary], django-environ), singurele instalate pe Vercel; `requirements.txt` din rădăcină
   le include (`-r ourmoney/requirements.txt`) și adaugă uneltele de dezvoltare (pytest, pytest-django, ruff)
