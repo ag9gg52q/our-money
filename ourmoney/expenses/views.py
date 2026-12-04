@@ -30,6 +30,9 @@ class ExpenseListView(APIView):
                     expenses, many=True, context={'request': request}
                 ).data,
                 'total': f'{total:.2f}',
+                'open_debts_count': selectors.open_debts_count(
+                    household_id=request.user.household_id
+                ),
             }
         )
 
@@ -87,7 +90,7 @@ class DebtSettleView(APIView):
         )
         serializer = SettleDebtSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        services.settle_debt(debt=debt, amount=serializer.validated_data['amount'])
+        services.settle_debt(debt=debt, **serializer.validated_data)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

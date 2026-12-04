@@ -19,7 +19,10 @@ export type Expense = {
 export type ExpenseList = {
   expenses: Expense[]
   total: string
+  open_debts_count: number
 }
+
+export type ExpenseOrdering = 'date' | '-date' | 'amount' | '-amount'
 
 export type ExpenseFilters = {
   date_from?: string
@@ -27,6 +30,7 @@ export type ExpenseFilters = {
   category?: string
   subcategory?: string
   person?: string
+  ordering?: ExpenseOrdering
 }
 
 export type ExpenseInput = Pick<
@@ -63,6 +67,11 @@ export type OpenDebt = ExpenseDebt & {
 
 export type OpenDebtList = {
   debts: OpenDebt[]
+}
+
+export type SettleDebtInput = {
+  amount: string
+  date: string
 }
 
 export type ExpenseDebtInput = {
@@ -109,10 +118,10 @@ export function fetchOpenDebts(): Promise<OpenDebtList> {
   return apiFetch<OpenDebtList>('/api/v1/expenses/debts/')
 }
 
-export function settleDebt(id: string, amount: string): Promise<void> {
+export function settleDebt(id: string, input: SettleDebtInput): Promise<void> {
   return apiFetch<void>(`/api/v1/expenses/debts/${id}/settle/`, {
     method: 'POST',
-    body: JSON.stringify({ amount }),
+    body: JSON.stringify(input),
   })
 }
 

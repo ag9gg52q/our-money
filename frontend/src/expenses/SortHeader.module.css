@@ -1,0 +1,38 @@
+/* Butonul preia aspectul capului de tabel (majuscule, gri); zona de click e mai mare decât textul. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.button svg {
+  opacity: 0.5;
+}
+
+.button[data-active='true'] {
+  color: var(--color-accent);
+}
+
+.button[data-active='true'] svg {
+  opacity: 1;
+}

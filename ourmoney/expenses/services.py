@@ -5,6 +5,9 @@ from django.db.models import Sum
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from income_sources.services import debt_income_source
+from incomes.services import create_income
+
 from .models import Expense, ExpenseDebt
 
 DEBTS_EXCEED_AMOUNT = 'Datoriile depășesc suma cheltuielii.'
@@ -79,9 +82,17 @@ def _check_open_debts(*, expense):
 
 
 @transaction.atomic
-def settle_debt(*, debt, amount):
-    expense = Expense.objects.select_for_update().get(pk=debt.expense_id)
-    debt = ExpenseDebt.objects.select_for_update().get(pk=debt.pk)
+def settle_debt(*, debt, amount, date):
+    """Închide datoria la data întoarcerii, fără să modifice cheltuiala inițială.
+
+    Plătitorul primește un venit cu suma întoarsă, din sursa „Datorie”. Dacă datornicul e
+    membru al gospodăriei, primește și o cheltuială cu aceeași sumă, la aceeași dată.
+    """
+    debt = (
+        ExpenseDebt.objects.select_for_update(of=('self',))
+        .select_related('expense__person', 'debtor')
+        .get(pk=debt.pk)
+    )
 
     if debt.status != OPEN:
         raise ValidationError({'non_field_errors': [DEBT_NOT_OPEN]})
@@ -91,30 +102,44 @@ def settle_debt(*, debt, amount):
     remaining = debt.amount - amount
     debt.amount = amount
     debt.status = ExpenseDebt.Status.SETTLED
-    debt.settled_at = timezone.localdate()
+    debt.settled_at = date
     debt.save(update_fields=['amount', 'status', 'settled_at', 'updated_at'])
 
     if remaining:
         ExpenseDebt.objects.create(
-            expense=expense,
+            expense=debt.expense,
             debtor_id=debt.debtor_id,
             debtor_name=debt.debtor_name,
             amount=remaining,
         )
 
-    if debt.debtor_id and amount == expense.amount:
-        expense.person_id = debt.debtor_id
-        expense.save(update_fields=['person', 'updated_at'])
-        # Cheltuiala e acum în întregime a datornicului: datoriile ei erau față de vechiul plătitor
-        # și nu mai au rost aici. Deschise nu mai sunt (suma lor nu poate depăși cheltuiala).
-        expense.debts.all().delete()
-    elif debt.debtor_id:
-        _copy_expense(expense=expense, person_id=debt.debtor_id, amount=amount)
-        _reduce_expense(expense=expense, amount=amount)
-    elif amount == expense.amount:
-        expense.delete()
-    else:
-        _reduce_expense(expense=expense, amount=amount)
+    expense = debt.expense
+    expense_date = f'{expense.date:%d.%m.%Y}'
+    if debt.debtor_id:
+        Expense.objects.create(
+            household_id=expense.household_id,
+            date=date,
+            person_id=debt.debtor_id,
+            category_id=expense.category_id,
+            subcategory_id=expense.subcategory_id,
+            amount=amount,
+            store=expense.store,
+            note=f'Datorie întoarsă lui {expense.person.username} '
+            f'pentru cheltuiala din {expense_date}',
+            link=expense.link,
+        )
+
+    debtor_label = debt.debtor.username if debt.debtor_id else debt.debtor_name
+    create_income(
+        household_id=expense.household_id,
+        data={
+            'date': date,
+            'person_id': expense.person_id,
+            'income_source': debt_income_source(household_id=expense.household_id),
+            'amount': amount,
+            'note': f'Datorie întoarsă de {debtor_label} pentru cheltuiala din {expense_date}',
+        },
+    )
 
 
 @transaction.atomic
@@ -126,22 +151,3 @@ def cancel_debt(*, debt):
     debt.status = ExpenseDebt.Status.CANCELED
     debt.settled_at = timezone.localdate()
     debt.save(update_fields=['status', 'settled_at', 'updated_at'])
-
-
-def _copy_expense(*, expense, person_id, amount):
-    return Expense.objects.create(
-        household_id=expense.household_id,
-        date=expense.date,
-        person_id=person_id,
-        category_id=expense.category_id,
-        subcategory_id=expense.subcategory_id,
-        amount=amount,
-        store=expense.store,
-        note=expense.note,
-        link=expense.link,
-    )
-
-
-def _reduce_expense(*, expense, amount):
-    expense.amount -= amount
-    expense.save(update_fields=['amount', 'updated_at'])

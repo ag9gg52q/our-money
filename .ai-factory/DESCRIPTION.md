@@ -23,11 +23,12 @@ dezactivează subcategoriile, și Surse de venit: adminul adaugă, redenumește 
 de venit ale gospodăriei, și Gospodărie: adminul redenumește gospodăria, vede codul de invitație și membrii și poate
 face administrator un membru (rolul nu se mai retrage); celelalte
 secțiuni sunt „În curând”. Pagina Cheltuieli (pentru orice membru) arată cheltuielile unei luni,
-cu filtre pe categorie și persoană și totalul lor; din ea se adaugă, se editează și se șterg
+cu filtre pe categorie și persoană, sortare după dată sau sumă, enumerate descrescător de sus în jos, și totalul lor; din ea se adaugă, se editează și se șterg
 cheltuieli (sumele se scriu cu virgulă); o cheltuială poate avea linkul bonului, deschis din eticheta „Bon”
 de lângă magazin. La o cheltuială se pot trece datorii (un membru sau cineva din afară datorează o parte);
-cheltuiala cu datorii deschise are eticheta „Datorie” lângă sumă, iar butonul „Datorii deschise” arată
-datoriile din toate lunile, de unde se marchează ca întoarse (integral sau parțial) sau se anulează. Pagina Venituri (pentru orice membru) arată veniturile
+cheltuiala cu datorii deschise are eticheta „Datorie” lângă sumă, iar butonul „Datorii deschise” (cu numărul lor
+într-o bulină) arată datoriile din toate lunile, de unde se marchează ca întoarse (integral sau parțial, la o
+dată aleasă) sau se anulează. Pagina Venituri (pentru orice membru) arată veniturile
 unei luni, cu filtru pe persoană și totalul lor; din ea se adaugă, se editează și se șterg venituri.
 Economiile (doar pentru admin) se deschid din butonul „Economii” de pe pagina Venituri, într-un popup cu
 soldul, totalul depunerilor și al retragerilor și lista operațiunilor; din el se adaugă, se editează și
@@ -48,7 +49,8 @@ Planul de implementare este în `.ai-factory/ROADMAP.md`.
   invitație (devine user); fiecare user face parte din cel mult o gospodărie.
 - **Cheltuieli** — dată, persoană, categorie, subcategorie, sumă, magazin, notă, link la bon (opțional); listă cu filtre.
   Datorii: o parte dintr-o cheltuială poate fi datorată de un membru sau de cineva din afară; la întoarcere
-  cheltuiala se ajustează (trece pe membru / se împarte, sau scade și la 0 se șterge); anularea nu o schimbă.
+  cheltuiala inițială rămâne neschimbată: plătitorul primește un venit din sursa „Datorie” (creată
+  automat de aplicație), iar datornicul membru o cheltuială, ambele la data întoarcerii; anularea schimbă doar starea datoriei.
 - **Venituri** — înregistrarea și lista veniturilor.
 - **Economii (savings)** — depuneri/retrageri și soldul economiilor (doar admin, evidență separată);
   obiectivele de economisire mai târziu.
