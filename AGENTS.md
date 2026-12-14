@@ -57,7 +57,7 @@ our-money/
 │   ├── income_sources/       # Sursele de venit ale gospodăriei
 │   │   ├── models.py         # IncomeSource: nume unic per gospodărie, activă / dezactivată
 │   │   ├── selectors.py      # household_income_sources() — citirea filtrată pe gospodărie
-│   │   ├── services.py       # create_income_source(), update_income_source()
+│   │   ├── services.py       # create_income_source(), update_income_source(), debt_income_source() (sursa „Datorie”)
 │   │   ├── serializers.py    # validarea numelui (inclusiv duplicat)
 │   │   ├── views.py          # listă + adăugare (GET, POST), editare (PATCH)
 │   │   ├── urls.py           # rutele /api/v1/income-sources/
@@ -65,11 +65,12 @@ our-money/
 │   ├── expenses/             # Cheltuielile gospodăriei
 │   │   ├── models.py         # Expense: dată, persoană, categorie, subcategorie, sumă (Decimal > 0), magazin, notă, link bon (opțional);
 │   │   │                     #   ExpenseDebt: cine datorează o parte (membru sau nume din afară), sumă, deschisă / întoarsă / anulată
-│   │   ├── selectors.py      # household_expenses() cu filtre opționale și datorii, expenses_total(), household_open_debts()
+│   │   ├── selectors.py      # household_expenses() cu filtre și sortare opționale și datorii, expenses_total(),
+│   │   │                     #   open_debts_count(), household_open_debts()
 │   │   ├── services.py       # create_expense(), update_expense() (cu datoriile, atomic), delete_expense(),
-│   │   │                     #   settle_debt() (ajustează cheltuiala), cancel_debt()
+│   │   │                     #   settle_debt() (venit „Datorie” pentru plătitor + cheltuială pentru datornicul membru), cancel_debt()
 │   │   ├── serializers.py    # validarea cheltuielii și a datoriilor ei (izolare pe gospodărie) + a filtrelor listei
-│   │   ├── views.py          # listă cu filtre și total + adăugare (GET, POST), editare + ștergere (PATCH, DELETE);
+│   │   ├── views.py          # listă cu filtre, sortare, total și nr. datorii deschise + adăugare (GET, POST), editare + ștergere (PATCH, DELETE);
 │   │   │                     #   datorii deschise (GET), întoarcere și anulare (POST)
 │   │   ├── urls.py           # rutele /api/v1/expenses/
 │   │   └── tests/            # teste pytest: model, API
@@ -132,7 +133,7 @@ our-money/
 │       ├── entry_templates/  # Modalurile template-ului (adăugare / editare, ștergere) și dropdown-ul de
 │       │                     #   template-uri din modalurile de adăugare a cheltuielii și a venitului
 │       ├── expenses/         # Modalurile cheltuielii: adăugare / editare (cu datorii), confirmarea ștergerii;
-│       │                     #   eticheta „Datorie”, popup-ul „Datorii deschise” (întoarcere, anulare)
+│       │                     #   eticheta „Datorie”, popup-ul „Datorii deschise” (întoarcere, anulare), capul de coloană sortabil
 │       ├── incomes/          # Modalurile venitului: adăugare / editare, confirmarea ștergerii
 │       ├── savings/          # Popup-ul Economii (sold + operațiuni, doar admin) și modalurile operațiunii
 │       ├── households/       # Modalurile gospodăriei: creare, alăturare, redenumire, promovare la admin
@@ -173,7 +174,7 @@ our-money/
 | `ourmoney/categories/views.py` | API-ul categoriilor `/api/v1/categories/` (listă, adăugare, editare) |
 | `ourmoney/subcategories/views.py` | API-ul subcategoriilor `/api/v1/categories/<id>/subcategories/` (listă, adăugare), `/api/v1/subcategories/<id>/` (editare) |
 | `ourmoney/income_sources/views.py` | API-ul surselor de venit `/api/v1/income-sources/` (listă, adăugare, editare) |
-| `ourmoney/expenses/views.py` | API-ul cheltuielilor `/api/v1/expenses/` (listă cu filtre și total, adăugare, editare, ștergere) și al datoriilor `/api/v1/expenses/debts/` (deschise, întoarcere, anulare) |
+| `ourmoney/expenses/views.py` | API-ul cheltuielilor `/api/v1/expenses/` (listă cu filtre, sortare și total, adăugare, editare, ștergere) și al datoriilor `/api/v1/expenses/debts/` (deschise, întoarcere, anulare) |
 | `ourmoney/incomes/views.py` | API-ul veniturilor `/api/v1/incomes/` (listă cu filtre și total, adăugare, editare, ștergere) |
 | `ourmoney/savings/views.py` | API-ul economiilor `/api/v1/savings/` (listă cu sold, adăugare, editare, ștergere — doar admin) |
 | `ourmoney/entry_templates/views.py` | API-ul template-urilor `/api/v1/entry-templates/` (listă cu filtru pe tip; adăugare, editare, ștergere — doar admin) |

@@ -11,6 +11,7 @@ from .models import DUPLICATE_OPEN_DEBT, Expense, ExpenseDebt
 
 REQUIRED_FIELDS = ('date', 'amount', 'store', 'person', 'category', 'subcategory')
 EMPTY_MESSAGE = 'Acest câmp nu poate fi gol.'
+ORDERINGS = ('date', '-date', 'amount', '-amount')
 EMPTY_ERRORS = {'required': EMPTY_MESSAGE, 'null': EMPTY_MESSAGE, 'blank': EMPTY_MESSAGE}
 
 
@@ -51,6 +52,13 @@ class SettleDebtSerializer(serializers.Serializer):
         min_value=Decimal('0.01'),
         error_messages=EMPTY_ERRORS,
     )
+    date = serializers.DateField(error_messages=EMPTY_ERRORS)
+
+    def to_internal_value(self, data):
+        if isinstance(data, Mapping):
+            if data.get('date') == '':
+                data = {**data, 'date': None}
+        return super().to_internal_value(data)
 
 
 class OpenDebtSerializer(ExpenseDebtSerializer):
@@ -161,6 +169,7 @@ class ExpenseFilterSerializer(serializers.Serializer):
     category = serializers.UUIDField(required=False)
     subcategory = serializers.UUIDField(required=False)
     person = serializers.UUIDField(required=False)
+    ordering = serializers.ChoiceField(choices=ORDERINGS, required=False)
 
     def validate(self, attrs):
         date_from = attrs.get('date_from')

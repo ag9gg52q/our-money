@@ -10,6 +10,8 @@ from categories.models import Category
 from expenses import services
 from expenses.models import DUPLICATE_OPEN_DEBT, Expense, ExpenseDebt
 from households.services import create_household, join_household
+from income_sources.models import IncomeSource
+from incomes.models import Income
 from subcategories.models import Subcategory
 from users.models import User
 
@@ -133,6 +135,7 @@ def test_list_response_format(admin, subcategory):
             }
         ],
         'total': '12.50',
+        'open_debts_count': 1,
     }
 
 
@@ -143,6 +146,66 @@ def test_list_is_ordered_newest_first(admin, subcategory):
     response = client_for(admin).get(LIST_URL)
 
     assert notes(response) == ['nouă', 'veche']
+
+
+@pytest.fixture
+def three_expenses(admin, subcategory):
+    make_expense(admin, subcategory, date=datetime.date(2026, 11, 1), amount='30.00', note='a')
+    make_expense(admin, subcategory, date=datetime.date(2026, 11, 3), amount='10.00', note='b')
+    make_expense(admin, subcategory, date=datetime.date(2026, 11, 2), amount='20.00', note='c')
+
+
+@pytest.mark.parametrize(
+    ('ordering', 'expected'),
+    [
+        ('date', ['a', 'c', 'b']),
+        ('-date', ['b', 'c', 'a']),
+        ('amount', ['b', 'c', 'a']),
+        ('-amount', ['a', 'c', 'b']),
+    ],
+)
+def test_list_ordering(admin, three_expenses, ordering, expected):
+    response = client_for(admin).get(LIST_URL, {'ordering': ordering})
+
+    assert response.status_code == 200
+    assert notes(response) == expected
+
+
+def test_list_ordering_ties_keep_newest_added_first(admin, subcategory):
+    make_expense(admin, subcategory, amount='10.00', note='prima')
+    make_expense(admin, subcategory, amount='10.00', note='a doua')
+
+    for ordering in ('date', 'amount'):
+        response = client_for(admin).get(LIST_URL, {'ordering': ordering})
+        assert notes(response) == ['a doua', 'prima']
+
+
+@pytest.mark.parametrize('ordering', ['store', '-created_at', 'amount; DROP'])
+def test_list_unknown_ordering_returns_400(admin, ordering):
+    response = client_for(admin).get(LIST_URL, {'ordering': ordering})
+
+    assert response.status_code == 400
+    assert 'ordering' in response.json()
+
+
+def test_list_counts_open_debts_of_whole_household(
+    admin, member, subcategory, other_admin, other_subcategory
+):
+    november = make_expense(admin, subcategory, date=datetime.date(2026, 11, 5))
+    october = make_expense(admin, subcategory, date=datetime.date(2026, 10, 5))
+    ExpenseDebt.objects.create(expense=november, debtor=member, amount='1.00')
+    ExpenseDebt.objects.create(expense=october, debtor_name='Ion', amount='1.00')
+    ExpenseDebt.objects.create(
+        expense=october, debtor_name='Ana', amount='1.00', status=ExpenseDebt.Status.SETTLED
+    )
+    other = make_expense(other_admin, other_subcategory)
+    ExpenseDebt.objects.create(expense=other, debtor_name='Ion', amount='1.00')
+
+    # Numărul nu depinde de filtrele listei: datoriile deschise sunt din toate lunile.
+    response = client_for(admin).get(LIST_URL, {'date_from': '2026-11-01'})
+
+    assert len(response.json()['expenses']) == 1
+    assert response.json()['open_debts_count'] == 2
 
 
 def test_member_sees_all_household_expenses(admin, member, subcategory):
@@ -161,7 +224,7 @@ def test_list_hides_other_household_expenses(other_admin, admin, subcategory):
     response = client_for(other_admin).get(LIST_URL)
 
     assert response.status_code == 200
-    assert response.json() == {'expenses': [], 'total': '0.00'}
+    assert response.json() == {'expenses': [], 'total': '0.00', 'open_debts_count': 0}
 
 
 def test_list_keeps_expenses_with_deactivated_category(admin, category, subcategory):
@@ -182,8 +245,9 @@ def test_list_query_count_does_not_grow_with_expenses(
         ExpenseDebt.objects.create(expense=expense, debtor=member, amount='1.00')
     client = client_for(admin)
 
-    # Lista (cu JOIN-uri), datoriile tuturor cheltuielilor (cu datornicii) și totalul.
-    with django_assert_max_num_queries(3):
+    # Lista (cu JOIN-uri), datoriile tuturor cheltuielilor (cu datornicii), totalul
+    # și numărul datoriilor deschise.
+    with django_assert_max_num_queries(4):
         response = client.get(LIST_URL)
 
     assert len(response.json()['expenses']) == 5
@@ -522,14 +586,14 @@ def test_filters_are_combined(admin, november, subcategory):
 def test_filter_without_results_returns_zero_total(admin, november):
     response = client_for(admin).get(LIST_URL, {'date_from': '2027-01-01'})
 
-    assert response.json() == {'expenses': [], 'total': '0.00'}
+    assert response.json() == {'expenses': [], 'total': '0.00', 'open_debts_count': 0}
 
 
 def test_filter_by_other_household_category_returns_nothing(admin, other_subcategory, november):
     response = client_for(admin).get(LIST_URL, {'category': str(other_subcategory.category_id)})
 
     assert response.status_code == 200
-    assert response.json() == {'expenses': [], 'total': '0.00'}
+    assert response.json() == {'expenses': [], 'total': '0.00', 'open_debts_count': 0}
 
 
 def test_date_to_before_date_from_returns_400(admin):
@@ -1151,77 +1215,101 @@ def cancel_url(debt_id):
     return reverse('debt-cancel', args=[debt_id])
 
 
-def settle(user, debt, amount):
-    return client_for(user).post(settle_url(debt.id), {'amount': amount}, format='json')
+SETTLED_ON = datetime.date(2027, 3, 10)
 
 
-def test_member_settling_whole_expense_becomes_its_payer(admin, member, dinner):
-    debt = make_debt(dinner, amount='300.00', debtor=member)
+def settle(user, debt, amount, date='2027-03-10'):
+    data = {'amount': amount, 'date': date}
+    return client_for(user).post(settle_url(debt.id), data, format='json')
 
-    response = settle(admin, debt, '300.00')
 
-    assert response.status_code == 204
+def assert_dinner_unchanged(dinner, person):
     dinner.refresh_from_db()
-    assert (dinner.person, dinner.amount) == (member, Decimal('300.00'))
-    assert Expense.objects.count() == 1
-    # Cheltuiala e acum a lui: datoria față de vechiul plătitor nu mai rămâne pe ea.
-    assert ExpenseDebt.objects.count() == 0
+    assert (dinner.person, dinner.date, dinner.amount) == (
+        person,
+        datetime.date(2026, 11, 5),
+        Decimal('300.00'),
+    )
 
 
-def test_member_settling_rest_in_steps_ends_without_debts(admin, member, dinner):
-    debt = make_debt(dinner, amount='300.00', debtor=member)
-
-    settle(admin, debt, '100.00')
-    rest = ExpenseDebt.objects.get(status=ExpenseDebt.Status.OPEN)
-    response = settle(admin, rest, '200.00')
-
-    assert response.status_code == 204
-    dinner.refresh_from_db()
-    assert (dinner.person, dinner.amount) == (member, Decimal('200.00'))
-    copy = Expense.objects.exclude(pk=dinner.pk).get()
-    assert (copy.person, copy.amount) == (member, Decimal('100.00'))
-    assert ExpenseDebt.objects.count() == 0
-
-
-def test_member_settling_part_gets_identical_expense(admin, member, dinner):
+def test_member_settling_gets_expense_and_payer_gets_income(admin, member, dinner):
     debt = make_debt(dinner, amount='100.00', debtor=member)
 
     response = settle(admin, debt, '100.00')
 
     assert response.status_code == 204
-    dinner.refresh_from_db()
-    assert (dinner.person, dinner.amount) == (admin, Decimal('200.00'))
+    debt.refresh_from_db()
+    assert (debt.status, debt.amount, debt.settled_at) == (
+        ExpenseDebt.Status.SETTLED,
+        Decimal('100.00'),
+        SETTLED_ON,
+    )
+    assert_dinner_unchanged(dinner, admin)
+
     copy = Expense.objects.exclude(pk=dinner.pk).get()
-    assert (copy.person, copy.amount) == (member, Decimal('100.00'))
-    assert (copy.household, copy.date, copy.category, copy.subcategory) == (
+    assert (copy.household, copy.person, copy.date, copy.amount) == (
         dinner.household,
-        dinner.date,
+        member,
+        SETTLED_ON,
+        Decimal('100.00'),
+    )
+    assert (copy.category, copy.subcategory, copy.store, copy.link) == (
         dinner.category,
         dinner.subcategory,
+        'La Plăcinte',
+        'https://bon.md/1',
     )
-    assert (copy.store, copy.note, copy.link) == ('La Plăcinte', 'Cină', 'https://bon.md/1')
+    assert copy.note == 'Datorie întoarsă lui admin pentru cheltuiala din 05.11.2026'
     assert copy.debts.count() == 0
 
+    income = Income.objects.get()
+    assert (income.household, income.person, income.date, income.amount) == (
+        dinner.household,
+        admin,
+        SETTLED_ON,
+        Decimal('100.00'),
+    )
+    assert (income.income_source.household, income.income_source.name) == (
+        dinner.household,
+        'Datorie',
+    )
+    assert income.note == 'Datorie întoarsă de membru pentru cheltuiala din 05.11.2026'
 
-def test_external_settling_part_reduces_expense(admin, dinner):
+
+def test_member_settling_whole_expense_keeps_it_unchanged(admin, member, dinner):
+    debt = make_debt(dinner, amount='300.00', debtor=member)
+
+    response = settle(admin, debt, '300.00')
+
+    assert response.status_code == 204
+    assert_dinner_unchanged(dinner, admin)
+    assert dinner.debts.get().status == ExpenseDebt.Status.SETTLED
+    copy = Expense.objects.exclude(pk=dinner.pk).get()
+    assert (copy.person, copy.amount) == (member, Decimal('300.00'))
+    assert Income.objects.get().amount == Decimal('300.00')
+
+
+def test_external_settling_gives_payer_income_only(admin, dinner):
     debt = make_debt(dinner, amount='100.00')
 
     response = settle(admin, debt, '100.00')
 
     assert response.status_code == 204
-    dinner.refresh_from_db()
-    assert (dinner.person, dinner.amount) == (admin, Decimal('200.00'))
+    assert_dinner_unchanged(dinner, admin)
     assert Expense.objects.count() == 1
+    income = Income.objects.get()
+    assert (income.person, income.date, income.amount) == (admin, SETTLED_ON, Decimal('100.00'))
+    assert income.note == 'Datorie întoarsă de Ion pentru cheltuiala din 05.11.2026'
 
 
-def test_external_settling_whole_expense_deletes_it(admin, dinner):
+def test_external_settling_whole_expense_keeps_it(admin, dinner):
     debt = make_debt(dinner, amount='300.00')
 
     response = settle(admin, debt, '300.00')
 
     assert response.status_code == 204
-    assert Expense.objects.count() == 0
-    assert ExpenseDebt.objects.count() == 0
+    assert_dinner_unchanged(dinner, admin)
+    assert Income.objects.get().amount == Decimal('300.00')
 
 
 def test_partial_settle_leaves_rest_open(admin, dinner):
@@ -1234,8 +1322,8 @@ def test_partial_settle_leaves_rest_open(admin, dinner):
     assert (debt.status, debt.amount) == (ExpenseDebt.Status.SETTLED, Decimal('40.00'))
     rest = dinner.debts.get(status=ExpenseDebt.Status.OPEN)
     assert (rest.debtor_name, rest.amount) == ('Ion', Decimal('60.00'))
-    dinner.refresh_from_db()
-    assert dinner.amount == Decimal('260.00')
+    assert_dinner_unchanged(dinner, admin)
+    assert Income.objects.get().amount == Decimal('40.00')
 
 
 def test_partial_settle_of_member_keeps_member_on_rest(admin, member, dinner):
@@ -1245,20 +1333,42 @@ def test_partial_settle_of_member_keeps_member_on_rest(admin, member, dinner):
 
     rest = dinner.debts.get(status=ExpenseDebt.Status.OPEN)
     assert (rest.debtor, rest.debtor_name, rest.amount) == (member, '', Decimal('70.00'))
+    assert Expense.objects.exclude(pk=dinner.pk).get().amount == Decimal('30.00')
 
 
-def test_settling_debts_one_after_another(admin, member, dinner):
-    ion = make_debt(dinner, amount='100.00')
-    maria = make_debt(dinner, amount='200.00', debtor=member)
+def test_member_settling_rest_in_steps(admin, member, dinner):
+    debt = make_debt(dinner, amount='300.00', debtor=member)
 
-    settle(admin, ion, '100.00')
-    response = settle(admin, maria, '200.00')
+    settle(admin, debt, '100.00', date='2027-03-10')
+    rest = ExpenseDebt.objects.get(status=ExpenseDebt.Status.OPEN)
+    response = settle(admin, rest, '200.00', date='2027-04-02')
 
-    # După ce Ion și-a întors partea, datoria membrului acoperă toată suma rămasă.
     assert response.status_code == 204
-    dinner.refresh_from_db()
-    assert (dinner.person, dinner.amount) == (member, Decimal('200.00'))
-    assert Expense.objects.count() == 1
+    assert_dinner_unchanged(dinner, admin)
+    assert not ExpenseDebt.objects.filter(status=ExpenseDebt.Status.OPEN).exists()
+    copies = Expense.objects.exclude(pk=dinner.pk).order_by('date')
+    assert [(c.person, c.date, c.amount) for c in copies] == [
+        (member, SETTLED_ON, Decimal('100.00')),
+        (member, datetime.date(2027, 4, 2), Decimal('200.00')),
+    ]
+    incomes = Income.objects.order_by('date')
+    assert [(i.person, i.amount) for i in incomes] == [
+        (admin, Decimal('100.00')),
+        (admin, Decimal('200.00')),
+    ]
+
+
+def test_settle_income_goes_to_current_payer(admin, member, dinner):
+    third = User.objects.create_user(username='al_treilea', password='x')
+    join_household(user=third, household=admin.household)
+    debt = make_debt(dinner, amount='100.00', debtor=third)
+    dinner.person = member
+    dinner.save()
+
+    settle(admin, debt, '100.00')
+
+    assert Income.objects.get().person == member
+    assert Expense.objects.exclude(pk=dinner.pk).get().person == third
 
 
 def test_debtor_can_confirm_own_settlement(member, dinner):
@@ -1302,6 +1412,53 @@ def test_settle_closed_debt_returns_400(admin, dinner, status):
     assert response.json() == {'non_field_errors': [services.DEBT_NOT_OPEN]}
     dinner.refresh_from_db()
     assert dinner.amount == Decimal('300.00')
+
+
+@pytest.mark.parametrize('date', ['', None, 'mâine', '2027-02-30'])
+def test_settle_with_invalid_date_returns_400(admin, dinner, date):
+    debt = make_debt(dinner)
+
+    response = settle(admin, debt, '100.00', date=date)
+
+    assert response.status_code == 400
+    assert 'date' in response.json()
+    debt.refresh_from_db()
+    assert debt.status == ExpenseDebt.Status.OPEN
+
+
+def test_settle_creates_debt_income_source_once(admin, member, dinner):
+    first = make_debt(dinner, amount='100.00', debtor=member)
+    second = make_debt(dinner, amount='50.00', debtor_name='Ion')
+
+    settle(admin, first, '100.00')
+    settle(admin, second, '50.00')
+
+    source = IncomeSource.objects.get(household=admin.household)
+    assert (source.name, source.is_active) == ('Datorie', True)
+    assert set(Income.objects.values_list('income_source', flat=True)) == {source.id}
+
+
+def test_settle_reuses_existing_debt_income_source(admin, dinner):
+    existing = IncomeSource.objects.create(
+        household=admin.household, name='datorie', is_active=False
+    )
+    debt = make_debt(dinner)
+
+    response = settle(admin, debt, '100.00')
+
+    assert response.status_code == 204
+    assert IncomeSource.objects.filter(household=admin.household).count() == 1
+    assert Income.objects.get().income_source == existing
+
+
+def test_settle_debt_income_source_is_per_household(admin, other_admin, dinner):
+    foreign = IncomeSource.objects.create(household=other_admin.household, name='Datorie')
+    debt = make_debt(dinner)
+
+    settle(admin, debt, '100.00')
+
+    assert Income.objects.get().income_source.household == admin.household
+    assert Income.objects.get().income_source != foreign
 
 
 def test_settle_debt_of_other_household_returns_404(other_admin, dinner):
