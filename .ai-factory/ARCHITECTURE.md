@@ -2,10 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-04 — cheltuielile: numărul lor lângă total, sortare după
-> dată / sumă, bulina cu numărul datoriilor deschise; întoarcerea datoriei nu mai modifică
-> cheltuiala inițială, ci creează un venit pentru plătitor, din sursa „Datorie”
-> creată automat de aplicație (și o cheltuială pentru datornicul membru).
+> Ultima actualizare: 2026-12-14 — autentificare pe token pentru clientul mobil
+> (`rest_framework.authtoken`, `auth/token/login/`, `auth/token/logout/`) lângă sesiunea web;
+> logging centralizat (`LOGGING`, nivel din `LOG_LEVEL`).
 
 ## Prezentare generală
 
@@ -268,13 +267,18 @@ our-money/
 │       │                          #   household (FK opțional, SET_NULL, related_name='members'), is_admin;
 │       │                          #   CustomUserManager fără comportament propriu (referit de migrația 0001)
 │       ├── serializers.py         # UserSerializer (ieșire, cu household), SignupSerializer, LoginSerializer
-│       ├── services.py            # register_user()
+│       ├── services.py            # register_user(); issue_token() (get_or_create — un token per user),
+│       │                          #   revoke_token(); loghează user.id, niciodată cheia token-ului
 │       ├── validators.py          # MinimumLengthValidator cu mesaje în română
-│       ├── views.py               # CsrfView, SignupView, LoginView, LogoutView, MeView
-│       ├── urls.py                # csrf/, signup/, login/, logout/, me/
+│       ├── views.py               # CsrfView, SignupView, LoginView, LogoutView, MeView;
+│       │                          #   TokenLoginView (fără autentificare → fără CSRF, refolosește LoginSerializer,
+│       │                          #   întoarce {token, user}, nu creează sesiune), TokenLogoutView (doar
+│       │                          #   TokenAuthentication, șterge request.auth)
+│       ├── urls.py                # csrf/, signup/, login/, logout/, me/, token/login/, token/logout/
 │       ├── migrations/            # 0001_initial (tabelul users_user), 0002_optional_role, 0003_user_household
 │       └── tests/
 │           ├── test_auth_api.py   # csrf, signup, login, logout, me, CSRF obligatoriu, durata sesiunii
+│           ├── test_token_auth_api.py # login / logout pe token, fără CSRF, /me/ și izolarea cu token, 401 vs 403
 │           ├── test_models.py     # rolul implicit, superuser fără rol, is_admin, id UUID
 │           └── test_validators.py # mesajul de parolă în română
 ├── frontend/                      # Aplicația React + TypeScript (Vite)
@@ -544,7 +548,8 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 
 - **Variabile de mediu** (`.env` în rădăcina repo-ului, citit cu `django-environ`; model în `.env.example`):
   `SECRET_KEY` (obligatoriu), `DEBUG` (implicit `False`), `ALLOWED_HOSTS` (listă separată prin virgulă),
-  `DATABASE_URL` (obligatoriu), `CSRF_TRUSTED_ORIGINS` (listă, implicit goală; în producție adresa site-ului).
+  `DATABASE_URL` (obligatoriu), `CSRF_TRUSTED_ORIGINS` (listă, implicit goală; în producție adresa site-ului),
+  `LOG_LEVEL` (implicit `INFO`; local `DEBUG`).
   În producție variabilele sunt setate în proiectul Vercel, nu într-un fișier `.env`
 - **HTTPS (producție):** `SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')` — Django
   află de la proxy-ul Vercel că cererea a venit pe HTTPS; `SESSION_COOKIE_SECURE` și
@@ -554,8 +559,13 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
   doar din aplicație (creatorul unei gospodării devine `admin`); `createsuperuser` nu dă rol.
   `is_staff` / `is_superuser` controlează doar panoul tehnic `/admin/`, unde modelele proiectului
   nu sunt înregistrate
-- **Autentificare:** doar sesiune Django (`SessionAuthentication`): cookie `sessionid` + protecție
-  CSRF (cookie `csrftoken`, header `X-CSRFToken`). Signup și login au `csrf_protect` explicit
+- **Autentificare:** `DEFAULT_AUTHENTICATION_CLASSES = [SessionAuthentication, TokenAuthentication]`.
+  Web-ul: sesiune Django — cookie `sessionid` + protecție CSRF (cookie `csrftoken`, header `X-CSRFToken`);
+  signup și login au `csrf_protect` explicit. Clientul mobil: token DRF (`rest_framework.authtoken`,
+  header `Authorization: Token <cheie>`, fără CSRF, fără expirare, un token per user), obținut din
+  `auth/token/login/` și șters de `auth/token/logout/`. **Ordinea contează:** prima clasă a unui view
+  decide codul pentru anonim — sesiunea prima → 403 (pe care se bazează frontend-ul și testele);
+  `TokenLogoutView`, care are doar `TokenAuthentication`, răspunde 401
 - **Durata sesiunii:** expiră după o zi de inactivitate (`SESSION_COOKIE_AGE = 86400`,
   `SESSION_SAVE_EVERY_REQUEST = True` — fiecare cerere reînnoiește termenul)
 - **Limbă:** `LANGUAGE_CODE = 'ro'` — mesajele de validare Django/DRF sunt în română; regula de
@@ -567,12 +577,15 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 - **Teste:** pytest + pytest-django, rulate din rădăcina repo-ului; `pytest.ini` setează
   `DJANGO_SETTINGS_MODULE = ourmoney.settings` și `pythonpath = ourmoney`. Fixture-urile comune sunt
   în `ourmoney/conftest.py`: `api_client` (fără CSRF), `csrf_client` (CSRF activ, ca browserul),
-  `user` (cont fără rol, parola `PASSWORD`). 572 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
+  `user` (cont fără rol, parola `PASSWORD`). 585 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
 - **Dependențe:** `ourmoney/requirements.txt` — dependențele aplicației (Django, djangorestframework,
   psycopg[binary], django-environ), singurele instalate pe Vercel; `requirements.txt` din rădăcină
   le include (`-r ourmoney/requirements.txt`) și adaugă uneltele de dezvoltare (pytest, pytest-django, ruff)
-- Încă neconfigurate: CORS (nu e nevoie — frontend-ul și API-ul sunt pe același domeniu), logging,
-  permisiuni pe roluri
+- **Logging:** `LOGGING` în `settings.py` — handler `console` (`StreamHandler`, ajunge și în logurile
+  Vercel), format `{asctime} {levelname} [{name}] {message}`, rădăcina la `LOG_LEVEL`, logger-ul
+  `django` la `WARNING` (`propagate: False`); modulele folosesc `logging.getLogger(__name__)`
+- Încă neconfigurate: CORS (nu e nevoie — frontend-ul și API-ul sunt pe același domeniu; clientul
+  mobil nativ nu folosește CORS), permisiuni pe roluri
 
 ## Publicare (producție)
 

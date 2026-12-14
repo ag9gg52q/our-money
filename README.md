@@ -31,7 +31,7 @@ CREATE DATABASE ourmoney OWNER ourmoney;
 Copy-Item .env.example .env
 ```
 
-În `.env` completează `SECRET_KEY` (generată cu comanda de mai jos, pusă între ghilimele simple) și parola din `DATABASE_URL`.
+În `.env` completează `SECRET_KEY` (generată cu comanda de mai jos, pusă între ghilimele simple) și parola din `DATABASE_URL`. `LOG_LEVEL=DEBUG` afișează în consolă toate mesajele de log ale aplicației.
 
 ```powershell
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"

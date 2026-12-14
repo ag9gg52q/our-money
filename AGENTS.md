@@ -14,7 +14,8 @@ Aplicație web de finanțe personale care înlocuiește un fișier Excel: cheltu
 - **Teste:** pytest + pytest-django (backend)
 - **Calitate cod frontend:** ESLint (probleme de cod) + Prettier (formatare)
 - **Calitate cod backend:** Ruff (lint + formatare)
-- **Autentificare:** sesiune Django (cookie `sessionid` + CSRF), model de utilizator propriu `users.User`
+- **Autentificare:** sesiune Django (cookie `sessionid` + CSRF) pentru web și token DRF
+  (`Authorization: Token <cheie>`) pentru clientul mobil; model de utilizator propriu `users.User`
 
 ## Structura proiectului
 
@@ -113,11 +114,11 @@ our-money/
 │   └── users/                # Utilizatori și autentificare
 │       ├── models.py         # User: id UUID, role admin/user sau gol (cont nou), household (opțional)
 │       ├── serializers.py    # validare signup/login, formatul userului
-│       ├── services.py       # register_user()
+│       ├── services.py       # register_user(); issue_token() / revoke_token() — token-ul clientului mobil
 │       ├── validators.py     # validator de parolă cu mesaje în română
-│       ├── views.py          # csrf, signup, login, logout, me
+│       ├── views.py          # csrf, signup, login, logout, me; token/login, token/logout (client mobil)
 │       ├── urls.py           # rutele /api/v1/auth/
-│       └── tests/            # teste pytest: API de autentificare, model, validator
+│       └── tests/            # teste pytest: API de autentificare (sesiune și token), model, validator
 ├── frontend/                 # Aplicația React + TypeScript (Vite)
 │   ├── vite.config.ts        # Proxy /api → Django (127.0.0.1:8000)
 │   ├── package.json          # Dependențe + scripturi (dev, build, lint, format)
@@ -169,7 +170,7 @@ our-money/
 | `ourmoney/core/views.py` | Endpoint-ul `GET /api/v1/health/` |
 | `ourmoney/users/models.py` | Modelul de utilizator (`AUTH_USER_MODEL = 'users.User'`) |
 | `ourmoney/households/models.py` | Modelul `Household` și generarea codului de invitație |
-| `ourmoney/users/views.py` | API-ul de autentificare `/api/v1/auth/` (csrf, signup, login, logout, me) |
+| `ourmoney/users/views.py` | API-ul de autentificare `/api/v1/auth/` (csrf, signup, login, logout, me; token/login, token/logout pentru clientul mobil) |
 | `ourmoney/households/views.py` | API-ul gospodăriilor `/api/v1/households/` (creare, alăturare, gospodăria curentă, redenumire, promovare la admin) |
 | `ourmoney/categories/views.py` | API-ul categoriilor `/api/v1/categories/` (listă, adăugare, editare) |
 | `ourmoney/subcategories/views.py` | API-ul subcategoriilor `/api/v1/categories/<id>/subcategories/` (listă, adăugare), `/api/v1/subcategories/<id>/` (editare) |
@@ -181,7 +182,7 @@ our-money/
 | `ourmoney/households/permissions.py` | Permisiunile pe gospodărie, folosite de API-urile datelor gospodăriei |
 | `pyproject.toml` | Regulile Ruff pentru backend |
 | `ourmoney/ourmoney/wsgi.py` / `asgi.py` | Entry points pentru servere de producție |
-| `.env.example` | Lista variabilelor de mediu: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`, `CSRF_TRUSTED_ORIGINS` |
+| `.env.example` | Lista variabilelor de mediu: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`, `CSRF_TRUSTED_ORIGINS`, `LOG_LEVEL` |
 | `vercel.json` | Configurarea publicării pe Vercel (Services: `frontend/` + `ourmoney/`, `/api/` → Django) |
 | `.github/workflows/deploy.yml` | Publicarea automată la push pe `main` (migrări pe Neon, apoi Vercel CLI) |
 | `pytest.ini` | Configurarea testelor |
