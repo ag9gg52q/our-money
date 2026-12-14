@@ -23,7 +23,7 @@ dezactivează subcategoriile, și Surse de venit: adminul adaugă, redenumește 
 de venit ale gospodăriei, și Gospodărie: adminul redenumește gospodăria, vede codul de invitație și membrii și poate
 face administrator un membru (rolul nu se mai retrage); celelalte
 secțiuni sunt „În curând”. Pagina Cheltuieli (pentru orice membru) arată cheltuielile unei luni,
-cu filtre pe categorie și persoană, sortare după dată sau sumă, enumerate descrescător de sus în jos, și totalul lor; din ea se adaugă, se editează și se șterg
+cu filtre pe categorie și persoană, sortare după dată sau sumă, și totalul lor, cu numărul cheltuielilor; din ea se adaugă, se editează și se șterg
 cheltuieli (sumele se scriu cu virgulă); o cheltuială poate avea linkul bonului, deschis din eticheta „Bon”
 de lângă magazin. La o cheltuială se pot trece datorii (un membru sau cineva din afară datorează o parte);
 cheltuiala cu datorii deschise are eticheta „Datorie” lângă sumă, iar butonul „Datorii deschise” (cu numărul lor

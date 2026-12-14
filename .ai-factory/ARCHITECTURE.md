@@ -2,7 +2,7 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-04 — cheltuielile: enumerarea rândurilor, sortare după
+> Ultima actualizare: 2026-12-04 — cheltuielile: numărul lor lângă total, sortare după
 > dată / sumă, bulina cu numărul datoriilor deschise; întoarcerea datoriei nu mai modifică
 > cheltuiala inițială, ci creează un venit pentru plătitor, din sursa „Datorie”
 > creată automat de aplicație (și o cheltuială pentru datornicul membru).
@@ -28,7 +28,7 @@ Proiectul are două aplicații independente care comunică doar prin API REST:
   tab-urile Nomenclatoare / Template-uri / Rapoarte; în Nomenclatoare funcționează Categorii,
   Subcategorii, Surse de venit și Gospodărie — codul de invitație și membrii; în Template-uri,
   template-urile de cheltuială și de venit: adăugare, editare, ștergere), Cheltuieli (pentru
-  orice membru: listă pe lună cu filtre, sortare după dată / sumă, numerotare și total, adăugare —
+  orice membru: listă pe lună cu filtre, sortare după dată / sumă, total cu numărul cheltuielilor, adăugare —
   opțional pornind de la un template —, editare, ștergere; datoriile deschise, cu numărul lor pe buton), Venituri (pentru
   orice membru: listă pe lună cu filtru pe persoană și total, adăugare, editare, ștergere; pentru admin,
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
@@ -392,9 +392,8 @@ our-money/
 │       │   ├── HomePage.tsx       # Acasă: data, „Bună ziua, {username}”, acțiuni rapide (cheltuială → /expenses,
 │       │   │                      #   venit → /incomes, Setări sistem pentru admin), bloc gol pentru rapoarte
 │       │   ├── ExpensesPage.tsx   # Cheltuieli: filtrele și sortarea în URL (?month, ?category, ?person, ?sort), luna cu săgeți,
-│       │   │                      #   tabel cu lățimi fixe (numărul rândului, descrescător de sus în jos — nu e salvat,
-│       │   │                      #   la sortarea implicită ultima adăugată e sus, cu numărul cel mai mare —, avatarul persoanei, dată sortabilă, categorie / subcategorie,
-│       │   │                      #   magazin, sumă sortabilă, acțiuni) cu total; lângă magazin, eticheta „Bon” deschide
+│       │   │                      #   tabel cu lățimi fixe (avatarul persoanei, dată sortabilă, categorie / subcategorie,
+│       │   │                      #   magazin, sumă sortabilă, acțiuni) cu total și numărul cheltuielilor („5 cheltuieli”); lângă magazin, eticheta „Bon” deschide
 │       │   │                      #   linkul bonului în tab nou (noopener noreferrer); lângă sumă, eticheta „Datorie”
 │       │   │                      #   (DebtBadge); nota se deschide sub rând la cerere;
 │       │   │                      #   ExpenseModal / DeleteExpenseModal, apoi lista se reîncarcă (reloadKey);
@@ -431,7 +430,8 @@ our-money/
 │       │   ├── StatusPage.tsx     # Apelează fetchHealth(); stări loading / ok / error
 │       │   └── NotFoundPage.tsx
 │       ├── utils/
-│       │   ├── format.ts          # formatAmount() („1.234,50 lei”), formatDate() — Intl, ro-RO
+│       │   ├── format.ts          # formatAmount() („1.234,50 lei”), formatDate() — Intl, ro-RO;
+│       │   │                      #   formatExpenseCount() („1 cheltuială”, „5 cheltuieli”, „20 de cheltuieli”)
 │       │   └── months.ts          # Luni ca text 'YYYY-MM': currentMonth(), today(), shiftMonth(), monthRange(),
 │       │                          #   formatMonth(), isValidMonth()
 │       └── api/

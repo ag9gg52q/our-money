@@ -81,7 +81,7 @@
 
 .table {
   width: 100%;
-  min-width: 660px;
+  min-width: 600px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 14px;
@@ -113,6 +113,7 @@
 .table tfoot td {
   padding: 14px 12px;
   border-top: 2px solid var(--color-line);
+  border-bottom: 0;
   font-size: 15px;
   font-weight: 800;
   text-align: left;
@@ -273,7 +274,7 @@
 }
 
 .table .noteRow td {
-  padding: 0 12px 14px 116px;
+  padding: 0 12px 14px 68px;
 }
 
 .noteText {
@@ -338,15 +339,11 @@
   outline-offset: 2px;
 }
 
-.colNumber {
-  width: 48px;
-}
-
-.table .number {
+.totalCount {
+  margin-left: 4px;
   color: var(--color-muted);
   font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  font-weight: 600;
 }
 
 /* Numărul datoriilor deschise, ca o bulină în colțul butonului. */

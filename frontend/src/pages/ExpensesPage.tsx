@@ -17,7 +17,7 @@ import DebtBadge from '../expenses/DebtBadge'
 import OpenDebtsModal from '../expenses/OpenDebtsModal'
 import ExpenseModal from '../expenses/ExpenseModal'
 import SortHeader from '../expenses/SortHeader'
-import { formatAmount, formatDate } from '../utils/format'
+import { formatAmount, formatDate, formatExpenseCount } from '../utils/format'
 import {
   currentMonth,
   formatMonth,
@@ -259,7 +259,6 @@ export default function ExpensesPage() {
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <colgroup>
-                <col className={styles.colNumber} />
                 <col className={styles.colPerson} />
                 <col className={styles.colDate} />
                 <col />
@@ -269,10 +268,6 @@ export default function ExpensesPage() {
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col" className={styles.number}>
-                    <span aria-hidden="true">#</span>
-                    <span className={styles.srOnly}>Număr</span>
-                  </th>
                   <th scope="col">
                     <span className={styles.srOnly}>Persoană</span>
                   </th>
@@ -297,18 +292,13 @@ export default function ExpensesPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.expenses.map((expense, index) => (
+                {data.expenses.map((expense) => (
                   <Fragment key={expense.id}>
                     <tr
                       className={
                         openNoteId === expense.id ? styles.rowOpen : undefined
                       }
                     >
-                      {/* Enumerare simplă, descrescătoare de sus în jos: la sortarea implicită,
-                          ultima cheltuială adăugată e sus, cu numărul cel mai mare. */}
-                      <td className={styles.number}>
-                        {data.expenses.length - index}
-                      </td>
                       <td>
                         <Avatar name={expense.person_name} />
                       </td>
@@ -443,7 +433,7 @@ export default function ExpensesPage() {
                     </tr>
                     {openNoteId === expense.id && (
                       <tr id={`note-${expense.id}`} className={styles.noteRow}>
-                        <td colSpan={7}>
+                        <td colSpan={6}>
                           <p className={styles.noteText}>{expense.note}</p>
                         </td>
                       </tr>
@@ -453,8 +443,11 @@ export default function ExpensesPage() {
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row" colSpan={5}>
-                    Total
+                  <th scope="row" colSpan={4}>
+                    Total{' '}
+                    <span className={styles.totalCount}>
+                      {formatExpenseCount(data.expenses.length)}
+                    </span>
                   </th>
                   <td className={styles.amount}>{formatAmount(data.total)}</td>
                   <td />
