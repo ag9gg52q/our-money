@@ -14,6 +14,7 @@ Aplicație web de finanțe personale care înlocuiește un fișier Excel: cheltu
 - **Teste:** pytest + pytest-django (backend)
 - **Calitate cod frontend:** ESLint (probleme de cod) + Prettier (formatare)
 - **Calitate cod backend:** Ruff (lint + formatare)
+- **Mobil:** Flutter (Dart), doar Android — aplicația în `mobile/`
 - **Autentificare:** sesiune Django (cookie `sessionid` + CSRF) pentru web și token DRF
   (`Authorization: Token <cheie>`) pentru clientul mobil; model de utilizator propriu `users.User`
 
@@ -142,6 +143,15 @@ our-money/
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
+├── mobile/                   # Aplicația mobilă Android (Flutter / Dart); deocamdată scheletul
+│   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,
+│   │                         #   logging, intl, flutter_localizations) + fontul Manrope
+│   ├── analysis_options.yaml # Reguli de lint (flutter_lints)
+│   ├── lib/main.dart         # Punctul de intrare (încă aplicația demo generată de flutter create)
+│   ├── test/                 # Teste Flutter
+│   ├── assets/fonts/         # Manrope (400–800, fișiere statice) + licența OFL.txt
+│   └── android/              # Proiectul Android gazdă: Application ID com.ourmoney.our_money,
+│                             #   numele „Our Money”; HTTP necriptat permis doar în debug
 ├── .github/workflows/
 │   └── deploy.yml            # La push pe main: migrări pe Neon + `vercel deploy --prod`
 ├── .ai-factory/              # Context AI Factory (descriere, arhitectură, reguli, roadmap)
@@ -191,6 +201,8 @@ our-money/
 | `frontend/src/api/client.ts` | `apiFetch()` — toate cererile către backend (JSON, CSRF, erori) |
 | `frontend/src/auth/AuthProvider.tsx` | Userul curent, login, logout și refreshUser, disponibile prin `useAuth()` |
 | `frontend/vite.config.ts` | Configurare Vite + proxy `/api` |
+| `mobile/lib/main.dart` | Punctul de intrare al aplicației mobile Flutter |
+| `mobile/pubspec.yaml` | Dependențele și resursele (fonturi) aplicației mobile |
 
 ## Documentație
 
@@ -230,6 +242,9 @@ our-money/
 - Modelele referă utilizatorul prin `settings.AUTH_USER_MODEL` (ForeignKey) sau `get_user_model()`, niciodată direct `User` din Django.
 - Comenzile frontend (`npm install`, `npm run dev`, `npm run lint`, `npm run format`) se rulează din `frontend/`.
   Înainte de commit pe frontend: `npm run format`, `npm run lint`, `npx tsc -b`.
+- Comenzile Flutter (`flutter pub get`, `flutter run`, `flutter test`, `flutter analyze`, `dart format .`) se rulează
+  din `mobile/`, cu emulatorul Android pornit pentru `flutter run`.
+  Înainte de commit pe mobil: `dart format .`, `flutter analyze`, `flutter test`.
 - În frontend, cererile către backend se fac doar prin `apiFetch` din `frontend/src/api/client.ts`;
   adresele API încep și se termină cu `/`.
 - Nu se adaugă configurări pentru panoul tehnic Django (`admin.py`); tot ce e configurabil se face din aplicație.

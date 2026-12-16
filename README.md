@@ -5,6 +5,8 @@
 - Python 3.13+
 - PostgreSQL 18
 - Node.js 24+
+- Pentru aplicația mobilă: Flutter (stable) și Android Studio (Android SDK, emulator, NDK `28.2.13676358`
+  din SDK Manager → SDK Tools → NDK (Side by side))
 
 ## Rulare locală
 
@@ -62,6 +64,20 @@ Deschide http://localhost:5173 — apare pagina de autentificare.
 - **Acces la aplicație:** pe pagina de început alege „Creează o gospodărie” (devii administratorul ei)
   sau „Alătură-te unei gospodării” cu codul de invitație din Setări sistem ale administratorului.
 
+### Aplicația mobilă (Flutter)
+
+În `.env`, `ALLOWED_HOSTS` trebuie să conțină `10.0.2.2` (adresa calculatorului văzută din emulator).
+Cu backend-ul pornit, pornește emulatorul și aplicația:
+
+```powershell
+flutter emulators --launch <id-emulator>
+cd mobile
+flutter pub get
+flutter run
+```
+
+În terminalul cu `flutter run`: `r` = hot reload, `R` = hot restart, `q` = oprire.
+
 ## Publicare (Vercel + Neon)
 
 Aplicația publică: https://our--money.vercel.app
@@ -100,4 +116,11 @@ ruff format --check ourmoney
 cd frontend
 npm run lint
 npm run format:check
+```
+
+```powershell
+cd mobile
+dart format .
+flutter analyze
+flutter test
 ```

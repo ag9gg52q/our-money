@@ -2,13 +2,13 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-14 — autentificare pe token pentru clientul mobil
-> (`rest_framework.authtoken`, `auth/token/login/`, `auth/token/logout/`) lângă sesiunea web;
-> logging centralizat (`LOGGING`, nivel din `LOG_LEVEL`).
+> Ultima actualizare: 2026-12-16 — scheletul aplicației mobile Flutter în `mobile/` (doar Android;
+> dependențe, font, setări Android), `10.0.2.2` în `ALLOWED_HOSTS` local pentru emulator.
+> Anterior (2026-12-14): autentificare pe token pentru clientul mobil și logging centralizat.
 
 ## Prezentare generală
 
-Proiectul are două aplicații independente care comunică doar prin API REST:
+Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă comunică cu backend-ul doar prin API REST:
 
 - **Backend** (`ourmoney/`): proiect Django 6.1 care expune un API REST prin Django REST Framework,
   cu PostgreSQL ca bază de date. Configurarea vine din variabile de mediu (`.env`). App-uri proprii:
@@ -32,6 +32,10 @@ Proiectul are două aplicații independente care comunică doar prin API REST:
   orice membru: listă pe lună cu filtru pe persoană și total, adăugare, editare, ștergere; pentru admin,
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
+- **Mobil** (`mobile/`): aplicație Flutter (Dart), doar Android, cu UI propriu (nu o copie a web-ului,
+  fără setările de sistem). Deocamdată doar scheletul generat de `flutter create`, cu dependențele,
+  fontul și setările Android; se autentifică pe token (`auth/token/login/`). Rulează în dezvoltare pe
+  emulatorul Android, conectată la Django local prin `http://10.0.2.2:8000`.
 
 Pentru backend, pattern-ul ales este **Structured Modules (Technical Layer)**: fiecare zonă de
 domeniu este o aplicație Django separată, iar în interiorul ei codul se împarte pe straturi tehnice
@@ -457,13 +461,27 @@ our-money/
 │           ├── entry_templates.ts # fetchEntryTemplates(kind?), createEntryTemplate(), updateEntryTemplate() (fără kind),
 │           │                      #   deleteEntryTemplate() + tipurile EntryTemplateKind, EntryTemplate, EntryTemplateInput
 │           └── health.ts          # fetchHealth() + tipul HealthResponse
+├── mobile/                        # Aplicația mobilă Android (Flutter) — deocamdată scheletul generat
+│   ├── pubspec.yaml               # Pachetul `our_money`; dependențe: flutter_riverpod, go_router, dio,
+│   │                              #   flutter_secure_storage, logging, intl, flutter_localizations, material_ui;
+│   │                              #   fontul Manrope (400, 500, 600, 700, 800)
+│   ├── pubspec.lock               # Versiunile exacte (în git)
+│   ├── analysis_options.yaml      # flutter_lints
+│   ├── lib/main.dart              # Încă aplicația demo (contorul) generată de `flutter create`
+│   ├── test/widget_test.dart      # Testul demo
+│   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
+│   └── android/
+│       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter
+│       └── app/src/
+│           ├── main/AndroidManifest.xml   # android:label „Our Money”
+│           └── debug/AndroidManifest.xml  # INTERNET + usesCleartextTraffic="true" — doar în debug
 ├── .github/workflows/deploy.yml   # GitHub Actions: la push pe main → migrări pe Neon + publicare pe Vercel
 ├── .ai-factory/                   # Context AI Factory (descriere, arhitectură, reguli, roadmap)
 ├── .claude/                       # Skill-uri și agenți Claude Code
 ├── .env.example                   # Variabilele de mediu necesare (fără valori reale)
 ├── requirements.txt               # Include ourmoney/requirements.txt + uneltele de dezvoltare (pytest, ruff)
 ├── vercel.json                    # Publicarea pe Vercel: serviciile frontend + backend, rutarea /api/, regiunea
-├── .vercelignore                  # Ce nu se urcă pe Vercel (.env, .venv, node_modules, build-uri locale)
+├── .vercelignore                  # Ce nu se urcă pe Vercel (.env, .venv, node_modules, build-uri locale, mobile/)
 ├── pytest.ini                     # Configurare pytest-django
 ├── pyproject.toml                 # Configurare Ruff (lint + formatare backend)
 ├── .gitattributes                 # Toate fișierele text cu terminații LF (cerut de Prettier)
@@ -503,7 +521,9 @@ rolul (signal-ul `pre_delete` din `households/signals.py`, care rulează la oric
 | POST | `/api/v1/auth/signup/` | public, cu CSRF | `201` user creat (fără rol); `400` erori de validare. Nu pornește sesiunea |
 | POST | `/api/v1/auth/login/` | public, cu CSRF | `200` user + cookie `sessionid`; `400` date greșite |
 | POST | `/api/v1/auth/logout/` | autentificat, cu CSRF | `204` |
-| GET | `/api/v1/auth/me/` | autentificat | `200` userul curent; `403` fără sesiune |
+| GET | `/api/v1/auth/me/` | autentificat (sesiune sau token) | `200` userul curent; `403` fără sesiune / token |
+| POST | `/api/v1/auth/token/login/` | public, fără CSRF (client mobil) | `200 {token, user}` — același token la fiecare login; `400` date greșite. Nu creează sesiune |
+| POST | `/api/v1/auth/token/logout/` | doar token | `204`, token-ul e șters; `401` fără token valid |
 | POST | `/api/v1/households/` | autentificat, cu CSRF | `201 {id, name, invite_code}` — userul devine `admin` al gospodăriei; `400` nume invalid sau userul are deja gospodărie |
 | GET | `/api/v1/households/current/` | membru al gospodăriei | `200 {id, name, invite_code, members: [{id, username, first_name, last_name, role}]}` — `invite_code` doar pentru admin (altfel `null`); membrii: adminii primii, apoi după username; `403` fără gospodărie |
 | PATCH | `/api/v1/households/current/` | admin, cu CSRF | corp `{name}`; `200` gospodăria (aceeași formă ca la GET); `400` nume invalid (sub `name`); `403` membru |
@@ -547,7 +567,8 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 ## Configurare curentă
 
 - **Variabile de mediu** (`.env` în rădăcina repo-ului, citit cu `django-environ`; model în `.env.example`):
-  `SECRET_KEY` (obligatoriu), `DEBUG` (implicit `False`), `ALLOWED_HOSTS` (listă separată prin virgulă),
+  `SECRET_KEY` (obligatoriu), `DEBUG` (implicit `False`), `ALLOWED_HOSTS` (listă separată prin virgulă;
+  local include `10.0.2.2`, adresa calculatorului văzută din emulatorul Android),
   `DATABASE_URL` (obligatoriu), `CSRF_TRUSTED_ORIGINS` (listă, implicit goală; în producție adresa site-ului),
   `LOG_LEVEL` (implicit `INFO`; local `DEBUG`).
   În producție variabilele sunt setate în proiectul Vercel, nu într-un fișier `.env`

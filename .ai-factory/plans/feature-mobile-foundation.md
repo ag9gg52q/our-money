@@ -206,7 +206,7 @@ Fiecare commit actualizează în același commit documentația de context pentru
 
 ### Faza 2: Mediul de dezvoltare și scheletul Flutter
 
-- [ ] Task 5: Pregătirea mediului (pas manual, ghidat)
+- [x] Task 5: Pregătirea mediului (pas manual, ghidat)
   - Instalare Flutter SDK (stable), Android Studio (Android SDK, cmdline-tools, emulator), acceptarea
     licențelor (`flutter doctor --android-licenses`), virtualizare activă (BIOS + Windows Hypervisor Platform).
   - Crearea unui emulator (AVD) cu o imagine Android recentă; `flutter doctor` fără erori pe Android.
@@ -215,14 +215,14 @@ Fiecare commit actualizează în același commit documentația de context pentru
     `127.0.0.1:8000` nu e accesibil din emulator (de verificat la acest pas).
   - Logging: n/a. Verificare: din browserul emulatorului, `http://10.0.2.2:8000/api/v1/health/` răspunde.
 
-- [ ] Task 6: Igiena repo-ului pentru `mobile/` (înainte de `flutter create`)
+- [x] Task 6: Igiena repo-ului pentru `mobile/` (înainte de `flutter create`)
   - `.gitignore` din rădăcină: după regulile Python `build/` și `lib/`, adaugă `!mobile/lib/` (cu comentariu);
     `build/` rămâne ignorat (Flutter își ignoră oricum `/build/` în `mobile/.gitignore`).
   - `.vercelignore`: adaugă `mobile/` (Vercel publică doar `frontend/` și `ourmoney/`).
   - Verificare: `git check-ignore -v mobile/lib/main.dart` nu mai întoarce nimic (după Task 7);
     `mobile/build/` rămâne ignorat.
 
-- [ ] Task 7: Crearea proiectului Flutter (depinde de 5, 6)
+- [x] Task 7: Crearea proiectului Flutter (depinde de 5, 6)
   - Din rădăcină: `flutter create --org com.ourmoney --project-name our_money --platforms android mobile`
     → Application ID `com.ourmoney.our_money` (de neschimbat după prima instalare; se poate ajusta acum).
   - Șterge exemplul cu contorul din `lib/main.dart` și `test/widget_test.dart`.

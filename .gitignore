@@ -229,3 +229,6 @@ __marimo__/
 .vercel
 .env*
 !.env.example
+
+# Aplicația Flutter: codul Dart stă în mobile/lib/, pe care regula Python „lib/” de mai sus l-ar ignora.
+!mobile/lib/
