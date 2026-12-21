@@ -153,7 +153,7 @@ Constatări din cod care rafinează research-ul:
 Fiecare commit actualizează în același commit documentația de context pentru ce adaugă
 (`AGENTS.md`, `.ai-factory/ARCHITECTURE.md`, `.ai-factory/DESCRIPTION.md`, `README.md` — conform `CLAUDE.md`).
 Înainte de commit pe backend: `ruff format ourmoney`, `ruff check ourmoney`, `pytest` (din rădăcină).
-Înainte de commit pe mobil: `dart format .`, `flutter analyze`, `flutter test` (din `mobile/`).
+Înainte de commit pe mobil: `dart format lib test`, `flutter analyze`, `flutter test` (din `mobile/`).
 
 ## Tasks
 
@@ -241,7 +241,7 @@ Fiecare commit actualizează în același commit documentația de context pentru
 
 ### Faza 3: Mobil — nucleul (config, API, starea de autentificare)
 
-- [ ] Task 8: Configurare, logging și tema (depinde de 7)
+- [x] Task 8: Configurare, logging și tema (depinde de 7)
   - `mobile/lib/core/config.dart`: `apiBaseUrl` din `String.fromEnvironment('API_BASE_URL',
     defaultValue: 'http://10.0.2.2:8000')`; prefixul `/api/v1/`.
   - `mobile/lib/core/logging.dart`: `setupLogging()` cu pachetul `logging` — `Level.ALL` în debug
@@ -253,7 +253,7 @@ Fiecare commit actualizează în același commit documentația de context pentru
   - `mobile/lib/main.dart` + `mobile/lib/app.dart`: `ProviderScope`, `MaterialApp.router`, localizare `ro`.
   - Logging: INFO la pornire cu `apiBaseUrl` și modul (debug/release).
 
-- [ ] Task 9: Stratul API (depinde de 8)
+- [x] Task 9: Stratul API (depinde de 8)
   - `mobile/lib/core/storage/token_storage.dart`: citire / scriere / ștergere token în `flutter_secure_storage`.
   - `mobile/lib/core/api/api_exception.dart`: `ApiException` (status, mesaj general, erori pe câmp) construit
     din formatul DRF: `{"detail": "..."}`, `{"non_field_errors": [...]}`, `{"<câmp>": [...]}`; erorile de
@@ -268,7 +268,7 @@ Fiecare commit actualizează în același commit documentația de context pentru
   - Logging: DEBUG pentru fiecare cerere (metodă + cale + status + durată), WARNING pentru 4xx, ERROR pentru
     5xx / rețea. **Niciodată** header-ul `Authorization`, token-ul sau parola în loguri.
 
-- [ ] Task 10: Starea de autentificare (depinde de 9)
+- [x] Task 10: Starea de autentificare (depinde de 9)
   - `mobile/lib/features/auth/application/auth_controller.dart`: `AsyncNotifier<User?>`:
     - `build()`: fără token → `null`; cu token → `fetchMe()`; 401/403 → șterge token-ul, `null`;
       eroare de rețea → stare de eroare (token-ul se **păstrează**, ca „Reîncearcă” să funcționeze).
@@ -312,7 +312,7 @@ Fiecare commit actualizează în același commit documentația de context pentru
     `api_exception_test.dart` (`detail`, `non_field_errors`, erori pe câmp, eroare de rețea),
     `redirect_test.dart` (toate rândurile de mobil din tabelul „Requirements Reconciliation”),
     `home_format_test.dart` (data în română, textul admin / user).
-  - Verificare: `flutter test`, `flutter analyze`, `dart format --set-exit-if-changed .`.
+  - Verificare: `flutter test`, `flutter analyze`, `dart format --set-exit-if-changed lib test`.
 
 - [ ] Task 14: Verificare manuală pe emulator și documentația finală (depinde de 13)
   - Pe emulator, cu Django local: login greșit (mesaj), login corect → Acasă; user fără gospodărie →

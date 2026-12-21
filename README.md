@@ -120,7 +120,7 @@ npm run format:check
 
 ```powershell
 cd mobile
-dart format .
+dart format lib test
 flutter analyze
 flutter test
 ```

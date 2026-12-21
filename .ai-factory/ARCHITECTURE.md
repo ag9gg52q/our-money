@@ -2,9 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-16 — scheletul aplicației mobile Flutter în `mobile/` (doar Android;
-> dependențe, font, setări Android), `10.0.2.2` în `ALLOWED_HOSTS` local pentru emulator.
-> Anterior (2026-12-14): autentificare pe token pentru clientul mobil și logging centralizat.
+> Ultima actualizare: 2026-12-21 — aplicația mobilă: configurare, logging, tema, clientul API (dio + token),
+> stocarea securizată a token-ului și starea de autentificare (Riverpod).
+> Anterior (2026-12-16): scheletul aplicației mobile Flutter în `mobile/`, `10.0.2.2` în `ALLOWED_HOSTS` local.
 
 ## Prezentare generală
 
@@ -33,9 +33,13 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
 - **Mobil** (`mobile/`): aplicație Flutter (Dart), doar Android, cu UI propriu (nu o copie a web-ului,
-  fără setările de sistem). Deocamdată doar scheletul generat de `flutter create`, cu dependențele,
-  fontul și setările Android; se autentifică pe token (`auth/token/login/`). Rulează în dezvoltare pe
-  emulatorul Android, conectată la Django local prin `http://10.0.2.2:8000`.
+  fără setările de sistem). Are deocamdată fundația: configurarea (adresa API din `--dart-define`), logging,
+  tema (culorile și fontul web-ului), clientul HTTP și starea de autentificare; ecranele vin în pașii următori.
+  Se autentifică pe token (`auth/token/login/`), păstrat în stocarea securizată a telefonului. Rulează în
+  dezvoltare pe emulatorul Android, conectată la Django local prin `http://10.0.2.2:8000`.
+  Codul e organizat pe funcționalități (*feature-first*): `lib/core/` pentru ce e comun, `lib/features/<zonă>/`
+  cu straturile `data/` (modele + apeluri API) → `application/` (starea, Riverpod) → `presentation/` (ecrane).
+  Ecranele nu folosesc direct `dio`: cer starea prin provider-e, iar erorile ajung la ele ca `ApiException`.
 
 Pentru backend, pattern-ul ales este **Structured Modules (Technical Layer)**: fiecare zonă de
 domeniu este o aplicație Django separată, iar în interiorul ei codul se împarte pe straturi tehnice
@@ -461,14 +465,39 @@ our-money/
 │           ├── entry_templates.ts # fetchEntryTemplates(kind?), createEntryTemplate(), updateEntryTemplate() (fără kind),
 │           │                      #   deleteEntryTemplate() + tipurile EntryTemplateKind, EntryTemplate, EntryTemplateInput
 │           └── health.ts          # fetchHealth() + tipul HealthResponse
-├── mobile/                        # Aplicația mobilă Android (Flutter) — deocamdată scheletul generat
+├── mobile/                        # Aplicația mobilă Android (Flutter) — fundația (fără ecrane reale încă)
 │   ├── pubspec.yaml               # Pachetul `our_money`; dependențe: flutter_riverpod, go_router, dio,
 │   │                              #   flutter_secure_storage, logging, intl, flutter_localizations, material_ui;
 │   │                              #   fontul Manrope (400, 500, 600, 700, 800)
 │   ├── pubspec.lock               # Versiunile exacte (în git)
 │   ├── analysis_options.yaml      # flutter_lints
-│   ├── lib/main.dart              # Încă aplicația demo (contorul) generată de `flutter create`
-│   ├── test/widget_test.dart      # Testul demo
+│   ├── lib/
+│   │   ├── main.dart              # Pornirea: setupLogging(), log cu adresa API, ProviderScope → OurMoneyApp
+│   │   ├── app.dart               # MaterialApp: tema, limba română; ThemePreview — ecran temporar (până la router)
+│   │   ├── core/
+│   │   │   ├── config.dart        # AppConfig: apiBaseUrl (--dart-define API_BASE_URL, implicit http://10.0.2.2:8000), apiPrefix /api/v1/
+│   │   │   ├── logging.dart       # setupLogging(): toate nivelurile în debug, INFO+ în release; fără secrete în loguri
+│   │   │   ├── theme.dart         # AppColors (culorile web-ului), appRadius, buildAppTheme() (Material 3, Manrope)
+│   │   │   ├── api/
+│   │   │   │   ├── api_client.dart    # apiClientProvider: Dio cu baseUrl, timeouts, JSON; interceptor care pune
+│   │   │   │   │                      #   `Authorization: Token <cheie>` și loghează metodă, cale, status, durată
+│   │   │   │   │                      #   (FINE succes, WARNING 4xx, SEVERE 5xx / rețea), fără headere sau corp
+│   │   │   │   └── api_exception.dart # ApiException (mesaj, statusCode, fieldErrors, isUnauthorized) din erorile
+│   │   │   │                          #   DRF {"detail"} / pe câmpuri / non_field_errors și din erorile de rețea
+│   │   │   └── storage/
+│   │   │       └── token_storage.dart # TokenStorage (read / save / clear) peste flutter_secure_storage; tokenStorageProvider
+│   │   └── features/
+│   │       └── auth/
+│   │           ├── data/
+│   │           │   ├── user.dart      # User (id, username, email, firstName, lastName, role?, household?; hasRole,
+│   │           │   │                  #   isAdmin, displayName) și Household (id, name, inviteCode?) cu fromJson
+│   │           │   └── auth_api.dart  # AuthApi: login() → (token, user), logout(), fetchMe(); authApiProvider
+│   │           └── application/
+│   │               └── auth_controller.dart # AuthController (AsyncNotifier<User?>): build() verifică token-ul salvat
+│   │                                        #   (401/403 → șterge token-ul; rețea → eroare, token păstrat), login(),
+│   │                                        #   logout() (best-effort pe server, mereu local), handleAuthError()
+│   │                                        #   (re-verifică /auth/me/ înainte de logout); fără retry automat
+│   ├── test/                      # Teste Flutter (deocamdată gol)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

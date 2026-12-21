@@ -143,12 +143,18 @@ our-money/
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
-├── mobile/                   # Aplicația mobilă Android (Flutter / Dart); deocamdată scheletul
+├── mobile/                   # Aplicația mobilă Android (Flutter / Dart); deocamdată fundația, fără ecrane reale
 │   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,
-│   │                         #   logging, intl, flutter_localizations) + fontul Manrope
+│   │                         #   logging, intl, flutter_localizations, material_ui) + fontul Manrope
 │   ├── analysis_options.yaml # Reguli de lint (flutter_lints)
-│   ├── lib/main.dart         # Punctul de intrare (încă aplicația demo generată de flutter create)
-│   ├── test/                 # Teste Flutter
+│   ├── lib/
+│   │   ├── main.dart         # Punctul de intrare: logging, ProviderScope, OurMoneyApp
+│   │   ├── app.dart          # MaterialApp (tema, limba română); ecran temporar de previzualizare a temei
+│   │   ├── core/             # Comun: config.dart (adresa API), logging.dart, theme.dart (culori, font);
+│   │   │                     #   api/ (clientul dio cu token + ApiException), storage/ (token-ul în stocarea securizată)
+│   │   └── features/
+│   │       └── auth/         # data/ (User, AuthApi: login, logout, me) + application/ (AuthController — cine e logat)
+│   ├── test/                 # Teste Flutter (deocamdată gol)
 │   ├── assets/fonts/         # Manrope (400–800, fișiere statice) + licența OFL.txt
 │   └── android/              # Proiectul Android gazdă: Application ID com.ourmoney.our_money,
 │                             #   numele „Our Money”; HTTP necriptat permis doar în debug
@@ -202,6 +208,8 @@ our-money/
 | `frontend/src/auth/AuthProvider.tsx` | Userul curent, login, logout și refreshUser, disponibile prin `useAuth()` |
 | `frontend/vite.config.ts` | Configurare Vite + proxy `/api` |
 | `mobile/lib/main.dart` | Punctul de intrare al aplicației mobile Flutter |
+| `mobile/lib/core/api/api_client.dart` | Clientul HTTP al aplicației mobile (dio): adresa API, token-ul în header, loguri |
+| `mobile/lib/features/auth/application/auth_controller.dart` | Starea de autentificare pe mobil (login, logout, sesiunea la pornire) |
 | `mobile/pubspec.yaml` | Dependențele și resursele (fonturi) aplicației mobile |
 
 ## Documentație
@@ -242,10 +250,13 @@ our-money/
 - Modelele referă utilizatorul prin `settings.AUTH_USER_MODEL` (ForeignKey) sau `get_user_model()`, niciodată direct `User` din Django.
 - Comenzile frontend (`npm install`, `npm run dev`, `npm run lint`, `npm run format`) se rulează din `frontend/`.
   Înainte de commit pe frontend: `npm run format`, `npm run lint`, `npx tsc -b`.
-- Comenzile Flutter (`flutter pub get`, `flutter run`, `flutter test`, `flutter analyze`, `dart format .`) se rulează
+- Comenzile Flutter (`flutter pub get`, `flutter run`, `flutter test`, `flutter analyze`, `dart format lib test`) se rulează
   din `mobile/`, cu emulatorul Android pornit pentru `flutter run`.
-  Înainte de commit pe mobil: `dart format .`, `flutter analyze`, `flutter test`.
+  Înainte de commit pe mobil: `dart format lib test`, `flutter analyze`, `flutter test`.
 - În frontend, cererile către backend se fac doar prin `apiFetch` din `frontend/src/api/client.ts`;
   adresele API încep și se termină cu `/`.
+- Pe mobil, cererile către backend se fac doar prin `apiClientProvider` (`mobile/lib/core/api/api_client.dart`);
+  căile sunt relative la `/api/v1/`, **nu** încep cu `/` și se termină cu `/` (ex. `auth/me/`). Erorile ajung la
+  ecrane ca `ApiException`. Token-ul, parola și header-ul `Authorization` nu apar niciodată în loguri.
 - Nu se adaugă configurări pentru panoul tehnic Django (`admin.py`); tot ce e configurabil se face din aplicație.
 - Sumele de bani se reprezintă doar cu `Decimal` / `DecimalField`, niciodată `float`.
