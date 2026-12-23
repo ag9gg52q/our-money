@@ -78,6 +78,19 @@ flutter run
 
 În terminalul cu `flutter run`: `r` = hot reload, `R` = hot restart, `q` = oprire.
 
+Implicit, aplicația vorbește cu Django local (`http://10.0.2.2:8000`). Ca să folosească serverul public:
+
+```powershell
+flutter run --dart-define=API_BASE_URL=https://our--money.vercel.app
+```
+
+Pe telefon te autentifici cu un cont creat pe site; contul trebuie să facă parte dintr-o gospodărie.
+Ca să ștergi login-ul salvat din emulator (aplicația pornește din nou pe Login):
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell pm clear com.ourmoney.our_money
+```
+
 ## Publicare (Vercel + Neon)
 
 Aplicația publică: https://our--money.vercel.app

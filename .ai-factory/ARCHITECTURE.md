@@ -2,8 +2,10 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-21 — aplicația mobilă: configurare, logging, tema, clientul API (dio + token),
-> stocarea securizată a token-ului și starea de autentificare (Riverpod).
+> Ultima actualizare: 2026-12-23 — aplicația mobilă: router-ul (go_router, redirect după starea de
+> autentificare), bara de tab-uri și ecranele splash, login, „finalizează pe site” și Acasă; teste Flutter.
+> Anterior (2026-12-21): configurare, logging, tema, clientul API (dio + token), stocarea securizată a
+> token-ului și starea de autentificare (Riverpod).
 > Anterior (2026-12-16): scheletul aplicației mobile Flutter în `mobile/`, `10.0.2.2` în `ALLOWED_HOSTS` local.
 
 ## Prezentare generală
@@ -33,8 +35,12 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
 - **Mobil** (`mobile/`): aplicație Flutter (Dart), doar Android, cu UI propriu (nu o copie a web-ului,
-  fără setările de sistem). Are deocamdată fundația: configurarea (adresa API din `--dart-define`), logging,
-  tema (culorile și fontul web-ului), clientul HTTP și starea de autentificare; ecranele vin în pașii următori.
+  fără setările de sistem). Are deocamdată felia 0: login, ecranul „finalizează pe site” pentru contul fără
+  gospodărie și un ecran Acasă minim (data, salutul, gospodăria, acțiunile rapide marcate „În curând”, „Ieși”),
+  într-o bară de tab-uri jos (Acasă activ; Cheltuieli, Venituri, Mai mult — „În curând”). Navigarea e
+  centralizată în `router.dart`: funcția pură `resolveRedirect()` alege ecranul din starea de autentificare
+  (se verifică / eroare → splash; nelogat → login; fără rol → „finalizează pe site”; cu rol → Acasă), iar
+  ecranele nu navighează singure — doar schimbă starea.
   Se autentifică pe token (`auth/token/login/`), păstrat în stocarea securizată a telefonului. Rulează în
   dezvoltare pe emulatorul Android, conectată la Django local prin `http://10.0.2.2:8000`.
   Codul e organizat pe funcționalități (*feature-first*): `lib/core/` pentru ce e comun, `lib/features/<zonă>/`
@@ -465,7 +471,7 @@ our-money/
 │           ├── entry_templates.ts # fetchEntryTemplates(kind?), createEntryTemplate(), updateEntryTemplate() (fără kind),
 │           │                      #   deleteEntryTemplate() + tipurile EntryTemplateKind, EntryTemplate, EntryTemplateInput
 │           └── health.ts          # fetchHealth() + tipul HealthResponse
-├── mobile/                        # Aplicația mobilă Android (Flutter) — fundația (fără ecrane reale încă)
+├── mobile/                        # Aplicația mobilă Android (Flutter) — felia 0: login, shell cu tab-uri, Acasă
 │   ├── pubspec.yaml               # Pachetul `our_money`; dependențe: flutter_riverpod, go_router, dio,
 │   │                              #   flutter_secure_storage, logging, intl, flutter_localizations, material_ui;
 │   │                              #   fontul Manrope (400, 500, 600, 700, 800)
@@ -473,7 +479,10 @@ our-money/
 │   ├── analysis_options.yaml      # flutter_lints
 │   ├── lib/
 │   │   ├── main.dart              # Pornirea: setupLogging(), log cu adresa API, ProviderScope → OurMoneyApp
-│   │   ├── app.dart               # MaterialApp: tema, limba română; ThemePreview — ecran temporar (până la router)
+│   │   ├── app.dart               # MaterialApp.router: tema, limba română, routerConfig din routerProvider
+│   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web și /home (în ShellRoute
+│   │   │                          #   cu AppShell); resolveRedirect() — funcție pură, testată; refreshListenable
+│   │   │                          #   legat de authControllerProvider; log FINE pentru fiecare redirect
 │   │   ├── core/
 │   │   │   ├── config.dart        # AppConfig: apiBaseUrl (--dart-define API_BASE_URL, implicit http://10.0.2.2:8000), apiPrefix /api/v1/
 │   │   │   ├── logging.dart       # setupLogging(): toate nivelurile în debug, INFO+ în release; fără secrete în loguri
@@ -487,17 +496,28 @@ our-money/
 │   │   │   └── storage/
 │   │   │       └── token_storage.dart # TokenStorage (read / save / clear) peste flutter_secure_storage; tokenStorageProvider
 │   │   └── features/
-│   │       └── auth/
-│   │           ├── data/
-│   │           │   ├── user.dart      # User (id, username, email, firstName, lastName, role?, household?; hasRole,
-│   │           │   │                  #   isAdmin, displayName) și Household (id, name, inviteCode?) cu fromJson
-│   │           │   └── auth_api.dart  # AuthApi: login() → (token, user), logout(), fetchMe(); authApiProvider
-│   │           └── application/
-│   │               └── auth_controller.dart # AuthController (AsyncNotifier<User?>): build() verifică token-ul salvat
-│   │                                        #   (401/403 → șterge token-ul; rețea → eroare, token păstrat), login(),
-│   │                                        #   logout() (best-effort pe server, mereu local), handleAuthError()
-│   │                                        #   (re-verifică /auth/me/ înainte de logout); fără retry automat
-│   ├── test/                      # Teste Flutter (deocamdată gol)
+│   │       ├── auth/
+│   │       │   ├── data/
+│   │       │   │   ├── user.dart      # User (id, username, email, firstName, lastName, role?, household?; hasRole,
+│   │       │   │   │                  #   isAdmin, displayName) și Household (id, name, inviteCode?) cu fromJson
+│   │       │   │   └── auth_api.dart  # AuthApi: login() → (token, user), logout(), fetchMe(); authApiProvider
+│   │       │   ├── application/
+│   │       │   │   └── auth_controller.dart # AuthController (AsyncNotifier<User?>): build() verifică token-ul salvat
+│   │       │   │                            #   (401/403 → șterge token-ul; rețea → eroare, token păstrat), login(),
+│   │       │   │                            #   logout() (best-effort pe server, mereu local), handleAuthError()
+│   │       │   │                            #   (re-verifică /auth/me/ înainte de logout); fără retry automat
+│   │       │   └── presentation/
+│   │       │       ├── splash_screen.dart       # încărcarea la pornire; la eroare mesajul + „Reîncearcă” (invalidate)
+│   │       │       ├── login_screen.dart        # formular cu validare locală, parolă afișare / ascundere, „Intră” cu
+│   │       │       │                            #   încărcare; erorile ApiException deasupra formularului / sub câmpuri
+│   │       │       └── finish_on_web_screen.dart # cont fără gospodărie: mesaj, „Reîncearcă” (re-verifică me/), „Ieși”
+│   │       ├── home/
+│   │       │   └── presentation/
+│   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, acțiuni rapide „În curând”, „Ieși”
+│   │       │       └── home_format.dart     # formatHomeDate() („miercuri, 23 decembrie”), homeIntro() (admin / user)
+│   │       └── shell/
+│   │           └── app_shell.dart           # Scaffold cu NavigationBar: Acasă + 3 tab-uri dezactivate „În curând”
+│   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

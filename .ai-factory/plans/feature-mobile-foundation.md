@@ -281,7 +281,7 @@ Fiecare commit actualizează în același commit documentația de context pentru
 
 ### Faza 4: Mobil — ecrane și navigare
 
-- [ ] Task 11: Router și shell-ul cu tab-uri (depinde de 10)
+- [x] Task 11: Router și shell-ul cu tab-uri (depinde de 10)
   - `mobile/lib/router.dart`: `go_router` cu rutele `/splash`, `/login`, `/finish-on-web`, `/home`
     (în `StatefulShellRoute`/`ShellRoute`); `refreshListenable` legat de `authControllerProvider`.
   - Funcție pură `resolveRedirect(AsyncValue<User?> auth, String location)` (testabilă):
@@ -291,7 +291,7 @@ Fiecare commit actualizează în același commit documentația de context pentru
     Venituri, Mai mult — ultimele trei `enabled: false` și marcate „În curând”.
   - Logging: DEBUG pentru fiecare redirect (de unde → unde, motiv).
 
-- [ ] Task 12: Ecranele (depinde de 11)
+- [x] Task 12: Ecranele (depinde de 11)
   - `features/auth/presentation/splash_screen.dart`: loader; la eroare de rețea, mesajul + buton „Reîncearcă”
     (`ref.invalidate(authControllerProvider)`).
   - `features/auth/presentation/login_screen.dart`: câmpuri „Nume de utilizator” și „Parolă” (cu afișare /
@@ -307,14 +307,14 @@ Fiecare commit actualizează în același commit documentația de context pentru
 
 ### Faza 5: Teste, verificare și documentație
 
-- [ ] Task 13: Teste unitare Flutter (depinde de 9–12)
+- [x] Task 13: Teste unitare Flutter (depinde de 9–12)
   - `mobile/test/`: `user_test.dart` (role `null`, household `null`, `invite_code` doar la admin),
     `api_exception_test.dart` (`detail`, `non_field_errors`, erori pe câmp, eroare de rețea),
     `redirect_test.dart` (toate rândurile de mobil din tabelul „Requirements Reconciliation”),
     `home_format_test.dart` (data în română, textul admin / user).
   - Verificare: `flutter test`, `flutter analyze`, `dart format --set-exit-if-changed lib test`.
 
-- [ ] Task 14: Verificare manuală pe emulator și documentația finală (depinde de 13)
+- [x] Task 14: Verificare manuală pe emulator și documentația finală (depinde de 13)
   - Pe emulator, cu Django local: login greșit (mesaj), login corect → Acasă; user fără gospodărie →
     „Finalizează pe site”; „Ieși” → Login și token-ul șters pe server (`auth/token/logout/`); repornirea
     aplicației păstrează login-ul; Django oprit la pornire → „Reîncearcă”; tab-urile „În curând” nu navighează.

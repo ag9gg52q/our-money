@@ -143,18 +143,22 @@ our-money/
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
-├── mobile/                   # Aplicația mobilă Android (Flutter / Dart); deocamdată fundația, fără ecrane reale
+├── mobile/                   # Aplicația mobilă Android (Flutter / Dart); felia 0: login, tab-uri, Acasă minimă
 │   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,
 │   │                         #   logging, intl, flutter_localizations, material_ui) + fontul Manrope
 │   ├── analysis_options.yaml # Reguli de lint (flutter_lints)
 │   ├── lib/
 │   │   ├── main.dart         # Punctul de intrare: logging, ProviderScope, OurMoneyApp
-│   │   ├── app.dart          # MaterialApp (tema, limba română); ecran temporar de previzualizare a temei
+│   │   ├── app.dart          # MaterialApp.router (tema, limba română)
+│   │   ├── router.dart       # Rutele (/splash, /login, /finish-on-web, /home) și redirect-ul după starea de autentificare
 │   │   ├── core/             # Comun: config.dart (adresa API), logging.dart, theme.dart (culori, font);
 │   │   │                     #   api/ (clientul dio cu token + ApiException), storage/ (token-ul în stocarea securizată)
 │   │   └── features/
-│   │       └── auth/         # data/ (User, AuthApi: login, logout, me) + application/ (AuthController — cine e logat)
-│   ├── test/                 # Teste Flutter (deocamdată gol)
+│   │       ├── auth/         # data/ (User, AuthApi: login, logout, me) + application/ (AuthController — cine e logat)
+│   │       │                 #   + presentation/ (ecranele splash, login, „finalizează pe site”)
+│   │       ├── home/         # presentation/ — ecranul Acasă și formatarea lui (data, textul admin / user)
+│   │       └── shell/        # AppShell — bara de tab-uri de jos
+│   ├── test/                 # Teste Flutter (user, api_exception, redirect, auth_controller, home_format)
 │   ├── assets/fonts/         # Manrope (400–800, fișiere statice) + licența OFL.txt
 │   └── android/              # Proiectul Android gazdă: Application ID com.ourmoney.our_money,
 │                             #   numele „Our Money”; HTTP necriptat permis doar în debug
@@ -209,6 +213,7 @@ our-money/
 | `frontend/vite.config.ts` | Configurare Vite + proxy `/api` |
 | `mobile/lib/main.dart` | Punctul de intrare al aplicației mobile Flutter |
 | `mobile/lib/core/api/api_client.dart` | Clientul HTTP al aplicației mobile (dio): adresa API, token-ul în header, loguri |
+| `mobile/lib/router.dart` | Navigarea mobilă: rutele și `resolveRedirect()` (ecranul ales din starea de autentificare) |
 | `mobile/lib/features/auth/application/auth_controller.dart` | Starea de autentificare pe mobil (login, logout, sesiunea la pornire) |
 | `mobile/pubspec.yaml` | Dependențele și resursele (fonturi) aplicației mobile |
 
