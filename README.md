@@ -5,6 +5,8 @@
 - Python 3.13+
 - PostgreSQL 18
 - Node.js 24+
+- Pentru aplicația mobilă: Flutter (stable) și Android Studio (Android SDK, emulator, NDK `28.2.13676358`
+  din SDK Manager → SDK Tools → NDK (Side by side))
 
 ## Rulare locală
 
@@ -31,7 +33,7 @@ CREATE DATABASE ourmoney OWNER ourmoney;
 Copy-Item .env.example .env
 ```
 
-În `.env` completează `SECRET_KEY` (generată cu comanda de mai jos, pusă între ghilimele simple) și parola din `DATABASE_URL`.
+În `.env` completează `SECRET_KEY` (generată cu comanda de mai jos, pusă între ghilimele simple) și parola din `DATABASE_URL`. `LOG_LEVEL=DEBUG` afișează în consolă toate mesajele de log ale aplicației.
 
 ```powershell
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
@@ -61,6 +63,33 @@ Deschide http://localhost:5173 — apare pagina de autentificare.
 - **Cont nou:** „Creează unul” → după înregistrare te autentifici și ajungi pe pagina de început.
 - **Acces la aplicație:** pe pagina de început alege „Creează o gospodărie” (devii administratorul ei)
   sau „Alătură-te unei gospodării” cu codul de invitație din Setări sistem ale administratorului.
+
+### Aplicația mobilă (Flutter)
+
+În `.env`, `ALLOWED_HOSTS` trebuie să conțină `10.0.2.2` (adresa calculatorului văzută din emulator).
+Cu backend-ul pornit, pornește emulatorul și aplicația:
+
+```powershell
+flutter emulators --launch <id-emulator>
+cd mobile
+flutter pub get
+flutter run
+```
+
+În terminalul cu `flutter run`: `r` = hot reload, `R` = hot restart, `q` = oprire.
+
+Implicit, aplicația vorbește cu Django local (`http://10.0.2.2:8000`). Ca să folosească serverul public:
+
+```powershell
+flutter run --dart-define=API_BASE_URL=https://our--money.vercel.app
+```
+
+Pe telefon te autentifici cu un cont creat pe site; contul trebuie să facă parte dintr-o gospodărie.
+Ca să ștergi login-ul salvat din emulator (aplicația pornește din nou pe Login):
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell pm clear com.ourmoney.our_money
+```
 
 ## Publicare (Vercel + Neon)
 
@@ -100,4 +129,11 @@ ruff format --check ourmoney
 cd frontend
 npm run lint
 npm run format:check
+```
+
+```powershell
+cd mobile
+dart format lib test
+flutter analyze
+flutter test
 ```

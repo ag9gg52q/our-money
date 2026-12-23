@@ -2,14 +2,15 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-04 — cheltuielile: numărul lor lângă total, sortare după
-> dată / sumă, bulina cu numărul datoriilor deschise; întoarcerea datoriei nu mai modifică
-> cheltuiala inițială, ci creează un venit pentru plătitor, din sursa „Datorie”
-> creată automat de aplicație (și o cheltuială pentru datornicul membru).
+> Ultima actualizare: 2026-12-23 — aplicația mobilă: router-ul (go_router, redirect după starea de
+> autentificare), bara de tab-uri și ecranele splash, login, „finalizează pe site” și Acasă; teste Flutter.
+> Anterior (2026-12-21): configurare, logging, tema, clientul API (dio + token), stocarea securizată a
+> token-ului și starea de autentificare (Riverpod).
+> Anterior (2026-12-16): scheletul aplicației mobile Flutter în `mobile/`, `10.0.2.2` în `ALLOWED_HOSTS` local.
 
 ## Prezentare generală
 
-Proiectul are două aplicații independente care comunică doar prin API REST:
+Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă comunică cu backend-ul doar prin API REST:
 
 - **Backend** (`ourmoney/`): proiect Django 6.1 care expune un API REST prin Django REST Framework,
   cu PostgreSQL ca bază de date. Configurarea vine din variabile de mediu (`.env`). App-uri proprii:
@@ -33,6 +34,18 @@ Proiectul are două aplicații independente care comunică doar prin API REST:
   orice membru: listă pe lună cu filtru pe persoană și total, adăugare, editare, ștergere; pentru admin,
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
+- **Mobil** (`mobile/`): aplicație Flutter (Dart), doar Android, cu UI propriu (nu o copie a web-ului,
+  fără setările de sistem). Are deocamdată felia 0: login, ecranul „finalizează pe site” pentru contul fără
+  gospodărie și un ecran Acasă minim (data, salutul, gospodăria, acțiunile rapide marcate „În curând”, „Ieși”),
+  într-o bară de tab-uri jos (Acasă activ; Cheltuieli, Venituri, Mai mult — „În curând”). Navigarea e
+  centralizată în `router.dart`: funcția pură `resolveRedirect()` alege ecranul din starea de autentificare
+  (se verifică / eroare → splash; nelogat → login; fără rol → „finalizează pe site”; cu rol → Acasă), iar
+  ecranele nu navighează singure — doar schimbă starea.
+  Se autentifică pe token (`auth/token/login/`), păstrat în stocarea securizată a telefonului. Rulează în
+  dezvoltare pe emulatorul Android, conectată la Django local prin `http://10.0.2.2:8000`.
+  Codul e organizat pe funcționalități (*feature-first*): `lib/core/` pentru ce e comun, `lib/features/<zonă>/`
+  cu straturile `data/` (modele + apeluri API) → `application/` (starea, Riverpod) → `presentation/` (ecrane).
+  Ecranele nu folosesc direct `dio`: cer starea prin provider-e, iar erorile ajung la ele ca `ApiException`.
 
 Pentru backend, pattern-ul ales este **Structured Modules (Technical Layer)**: fiecare zonă de
 domeniu este o aplicație Django separată, iar în interiorul ei codul se împarte pe straturi tehnice
@@ -268,13 +281,18 @@ our-money/
 │       │                          #   household (FK opțional, SET_NULL, related_name='members'), is_admin;
 │       │                          #   CustomUserManager fără comportament propriu (referit de migrația 0001)
 │       ├── serializers.py         # UserSerializer (ieșire, cu household), SignupSerializer, LoginSerializer
-│       ├── services.py            # register_user()
+│       ├── services.py            # register_user(); issue_token() (get_or_create — un token per user),
+│       │                          #   revoke_token(); loghează user.id, niciodată cheia token-ului
 │       ├── validators.py          # MinimumLengthValidator cu mesaje în română
-│       ├── views.py               # CsrfView, SignupView, LoginView, LogoutView, MeView
-│       ├── urls.py                # csrf/, signup/, login/, logout/, me/
+│       ├── views.py               # CsrfView, SignupView, LoginView, LogoutView, MeView;
+│       │                          #   TokenLoginView (fără autentificare → fără CSRF, refolosește LoginSerializer,
+│       │                          #   întoarce {token, user}, nu creează sesiune), TokenLogoutView (doar
+│       │                          #   TokenAuthentication, șterge request.auth)
+│       ├── urls.py                # csrf/, signup/, login/, logout/, me/, token/login/, token/logout/
 │       ├── migrations/            # 0001_initial (tabelul users_user), 0002_optional_role, 0003_user_household
 │       └── tests/
 │           ├── test_auth_api.py   # csrf, signup, login, logout, me, CSRF obligatoriu, durata sesiunii
+│           ├── test_token_auth_api.py # login / logout pe token, fără CSRF, /me/ și izolarea cu token, 401 vs 403
 │           ├── test_models.py     # rolul implicit, superuser fără rol, is_admin, id UUID
 │           └── test_validators.py # mesajul de parolă în română
 ├── frontend/                      # Aplicația React + TypeScript (Vite)
@@ -453,13 +471,66 @@ our-money/
 │           ├── entry_templates.ts # fetchEntryTemplates(kind?), createEntryTemplate(), updateEntryTemplate() (fără kind),
 │           │                      #   deleteEntryTemplate() + tipurile EntryTemplateKind, EntryTemplate, EntryTemplateInput
 │           └── health.ts          # fetchHealth() + tipul HealthResponse
+├── mobile/                        # Aplicația mobilă Android (Flutter) — felia 0: login, shell cu tab-uri, Acasă
+│   ├── pubspec.yaml               # Pachetul `our_money`; dependențe: flutter_riverpod, go_router, dio,
+│   │                              #   flutter_secure_storage, logging, intl, flutter_localizations, material_ui;
+│   │                              #   fontul Manrope (400, 500, 600, 700, 800)
+│   ├── pubspec.lock               # Versiunile exacte (în git)
+│   ├── analysis_options.yaml      # flutter_lints
+│   ├── lib/
+│   │   ├── main.dart              # Pornirea: setupLogging(), log cu adresa API, ProviderScope → OurMoneyApp
+│   │   ├── app.dart               # MaterialApp.router: tema, limba română, routerConfig din routerProvider
+│   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web și /home (în ShellRoute
+│   │   │                          #   cu AppShell); resolveRedirect() — funcție pură, testată; refreshListenable
+│   │   │                          #   legat de authControllerProvider; log FINE pentru fiecare redirect
+│   │   ├── core/
+│   │   │   ├── config.dart        # AppConfig: apiBaseUrl (--dart-define API_BASE_URL, implicit http://10.0.2.2:8000), apiPrefix /api/v1/
+│   │   │   ├── logging.dart       # setupLogging(): toate nivelurile în debug, INFO+ în release; fără secrete în loguri
+│   │   │   ├── theme.dart         # AppColors (culorile web-ului), appRadius, buildAppTheme() (Material 3, Manrope)
+│   │   │   ├── api/
+│   │   │   │   ├── api_client.dart    # apiClientProvider: Dio cu baseUrl, timeouts, JSON; interceptor care pune
+│   │   │   │   │                      #   `Authorization: Token <cheie>` și loghează metodă, cale, status, durată
+│   │   │   │   │                      #   (FINE succes, WARNING 4xx, SEVERE 5xx / rețea), fără headere sau corp
+│   │   │   │   └── api_exception.dart # ApiException (mesaj, statusCode, fieldErrors, isUnauthorized) din erorile
+│   │   │   │                          #   DRF {"detail"} / pe câmpuri / non_field_errors și din erorile de rețea
+│   │   │   └── storage/
+│   │   │       └── token_storage.dart # TokenStorage (read / save / clear) peste flutter_secure_storage; tokenStorageProvider
+│   │   └── features/
+│   │       ├── auth/
+│   │       │   ├── data/
+│   │       │   │   ├── user.dart      # User (id, username, email, firstName, lastName, role?, household?; hasRole,
+│   │       │   │   │                  #   isAdmin, displayName) și Household (id, name, inviteCode?) cu fromJson
+│   │       │   │   └── auth_api.dart  # AuthApi: login() → (token, user), logout(), fetchMe(); authApiProvider
+│   │       │   ├── application/
+│   │       │   │   └── auth_controller.dart # AuthController (AsyncNotifier<User?>): build() verifică token-ul salvat
+│   │       │   │                            #   (401/403 → șterge token-ul; rețea → eroare, token păstrat), login(),
+│   │       │   │                            #   logout() (best-effort pe server, mereu local), handleAuthError()
+│   │       │   │                            #   (re-verifică /auth/me/ înainte de logout); fără retry automat
+│   │       │   └── presentation/
+│   │       │       ├── splash_screen.dart       # încărcarea la pornire; la eroare mesajul + „Reîncearcă” (invalidate)
+│   │       │       ├── login_screen.dart        # formular cu validare locală, parolă afișare / ascundere, „Intră” cu
+│   │       │       │                            #   încărcare; erorile ApiException deasupra formularului / sub câmpuri
+│   │       │       └── finish_on_web_screen.dart # cont fără gospodărie: mesaj, „Reîncearcă” (re-verifică me/), „Ieși”
+│   │       ├── home/
+│   │       │   └── presentation/
+│   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, acțiuni rapide „În curând”, „Ieși”
+│   │       │       └── home_format.dart     # formatHomeDate() („miercuri, 23 decembrie”), homeIntro() (admin / user)
+│   │       └── shell/
+│   │           └── app_shell.dart           # Scaffold cu NavigationBar: Acasă + 3 tab-uri dezactivate „În curând”
+│   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format
+│   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
+│   └── android/
+│       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter
+│       └── app/src/
+│           ├── main/AndroidManifest.xml   # android:label „Our Money”
+│           └── debug/AndroidManifest.xml  # INTERNET + usesCleartextTraffic="true" — doar în debug
 ├── .github/workflows/deploy.yml   # GitHub Actions: la push pe main → migrări pe Neon + publicare pe Vercel
 ├── .ai-factory/                   # Context AI Factory (descriere, arhitectură, reguli, roadmap)
 ├── .claude/                       # Skill-uri și agenți Claude Code
 ├── .env.example                   # Variabilele de mediu necesare (fără valori reale)
 ├── requirements.txt               # Include ourmoney/requirements.txt + uneltele de dezvoltare (pytest, ruff)
 ├── vercel.json                    # Publicarea pe Vercel: serviciile frontend + backend, rutarea /api/, regiunea
-├── .vercelignore                  # Ce nu se urcă pe Vercel (.env, .venv, node_modules, build-uri locale)
+├── .vercelignore                  # Ce nu se urcă pe Vercel (.env, .venv, node_modules, build-uri locale, mobile/)
 ├── pytest.ini                     # Configurare pytest-django
 ├── pyproject.toml                 # Configurare Ruff (lint + formatare backend)
 ├── .gitattributes                 # Toate fișierele text cu terminații LF (cerut de Prettier)
@@ -499,7 +570,9 @@ rolul (signal-ul `pre_delete` din `households/signals.py`, care rulează la oric
 | POST | `/api/v1/auth/signup/` | public, cu CSRF | `201` user creat (fără rol); `400` erori de validare. Nu pornește sesiunea |
 | POST | `/api/v1/auth/login/` | public, cu CSRF | `200` user + cookie `sessionid`; `400` date greșite |
 | POST | `/api/v1/auth/logout/` | autentificat, cu CSRF | `204` |
-| GET | `/api/v1/auth/me/` | autentificat | `200` userul curent; `403` fără sesiune |
+| GET | `/api/v1/auth/me/` | autentificat (sesiune sau token) | `200` userul curent; `403` fără sesiune / token |
+| POST | `/api/v1/auth/token/login/` | public, fără CSRF (client mobil) | `200 {token, user}` — același token la fiecare login; `400` date greșite. Nu creează sesiune |
+| POST | `/api/v1/auth/token/logout/` | doar token | `204`, token-ul e șters; `401` fără token valid |
 | POST | `/api/v1/households/` | autentificat, cu CSRF | `201 {id, name, invite_code}` — userul devine `admin` al gospodăriei; `400` nume invalid sau userul are deja gospodărie |
 | GET | `/api/v1/households/current/` | membru al gospodăriei | `200 {id, name, invite_code, members: [{id, username, first_name, last_name, role}]}` — `invite_code` doar pentru admin (altfel `null`); membrii: adminii primii, apoi după username; `403` fără gospodărie |
 | PATCH | `/api/v1/households/current/` | admin, cu CSRF | corp `{name}`; `200` gospodăria (aceeași formă ca la GET); `400` nume invalid (sub `name`); `403` membru |
@@ -543,8 +616,10 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 ## Configurare curentă
 
 - **Variabile de mediu** (`.env` în rădăcina repo-ului, citit cu `django-environ`; model în `.env.example`):
-  `SECRET_KEY` (obligatoriu), `DEBUG` (implicit `False`), `ALLOWED_HOSTS` (listă separată prin virgulă),
-  `DATABASE_URL` (obligatoriu), `CSRF_TRUSTED_ORIGINS` (listă, implicit goală; în producție adresa site-ului).
+  `SECRET_KEY` (obligatoriu), `DEBUG` (implicit `False`), `ALLOWED_HOSTS` (listă separată prin virgulă;
+  local include `10.0.2.2`, adresa calculatorului văzută din emulatorul Android),
+  `DATABASE_URL` (obligatoriu), `CSRF_TRUSTED_ORIGINS` (listă, implicit goală; în producție adresa site-ului),
+  `LOG_LEVEL` (implicit `INFO`; local `DEBUG`).
   În producție variabilele sunt setate în proiectul Vercel, nu într-un fișier `.env`
 - **HTTPS (producție):** `SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')` — Django
   află de la proxy-ul Vercel că cererea a venit pe HTTPS; `SESSION_COOKIE_SECURE` și
@@ -554,8 +629,13 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
   doar din aplicație (creatorul unei gospodării devine `admin`); `createsuperuser` nu dă rol.
   `is_staff` / `is_superuser` controlează doar panoul tehnic `/admin/`, unde modelele proiectului
   nu sunt înregistrate
-- **Autentificare:** doar sesiune Django (`SessionAuthentication`): cookie `sessionid` + protecție
-  CSRF (cookie `csrftoken`, header `X-CSRFToken`). Signup și login au `csrf_protect` explicit
+- **Autentificare:** `DEFAULT_AUTHENTICATION_CLASSES = [SessionAuthentication, TokenAuthentication]`.
+  Web-ul: sesiune Django — cookie `sessionid` + protecție CSRF (cookie `csrftoken`, header `X-CSRFToken`);
+  signup și login au `csrf_protect` explicit. Clientul mobil: token DRF (`rest_framework.authtoken`,
+  header `Authorization: Token <cheie>`, fără CSRF, fără expirare, un token per user), obținut din
+  `auth/token/login/` și șters de `auth/token/logout/`. **Ordinea contează:** prima clasă a unui view
+  decide codul pentru anonim — sesiunea prima → 403 (pe care se bazează frontend-ul și testele);
+  `TokenLogoutView`, care are doar `TokenAuthentication`, răspunde 401
 - **Durata sesiunii:** expiră după o zi de inactivitate (`SESSION_COOKIE_AGE = 86400`,
   `SESSION_SAVE_EVERY_REQUEST = True` — fiecare cerere reînnoiește termenul)
 - **Limbă:** `LANGUAGE_CODE = 'ro'` — mesajele de validare Django/DRF sunt în română; regula de
@@ -567,12 +647,15 @@ Toate rutele API sunt sub prefixul `/api/v1/`, inclus din `ourmoney/urls.py`.
 - **Teste:** pytest + pytest-django, rulate din rădăcina repo-ului; `pytest.ini` setează
   `DJANGO_SETTINGS_MODULE = ourmoney.settings` și `pythonpath = ourmoney`. Fixture-urile comune sunt
   în `ourmoney/conftest.py`: `api_client` (fără CSRF), `csrf_client` (CSRF activ, ca browserul),
-  `user` (cont fără rol, parola `PASSWORD`). 572 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
+  `user` (cont fără rol, parola `PASSWORD`). 585 de teste (`core`, `users`, `households`, `categories`, `subcategories`, `income_sources`, `expenses`, `incomes`, `savings`, `entry_templates`)
 - **Dependențe:** `ourmoney/requirements.txt` — dependențele aplicației (Django, djangorestframework,
   psycopg[binary], django-environ), singurele instalate pe Vercel; `requirements.txt` din rădăcină
   le include (`-r ourmoney/requirements.txt`) și adaugă uneltele de dezvoltare (pytest, pytest-django, ruff)
-- Încă neconfigurate: CORS (nu e nevoie — frontend-ul și API-ul sunt pe același domeniu), logging,
-  permisiuni pe roluri
+- **Logging:** `LOGGING` în `settings.py` — handler `console` (`StreamHandler`, ajunge și în logurile
+  Vercel), format `{asctime} {levelname} [{name}] {message}`, rădăcina la `LOG_LEVEL`, logger-ul
+  `django` la `WARNING` (`propagate: False`); modulele folosesc `logging.getLogger(__name__)`
+- Încă neconfigurate: CORS (nu e nevoie — frontend-ul și API-ul sunt pe același domeniu; clientul
+  mobil nativ nu folosește CORS), permisiuni pe roluri
 
 ## Publicare (producție)
 

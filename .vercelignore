@@ -13,3 +13,6 @@ frontend/dist/
 .ai-factory/
 .claude/
 .idea/
+
+# Aplicația mobilă (Flutter) nu se publică pe Vercel
+mobile/
