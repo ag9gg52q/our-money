@@ -152,13 +152,16 @@ our-money/
 │   │   ├── app.dart          # MaterialApp.router (tema, limba română)
 │   │   ├── router.dart       # Rutele (/splash, /login, /finish-on-web, /home) și redirect-ul după starea de autentificare
 │   │   ├── core/             # Comun: config.dart (adresa API), logging.dart, theme.dart (culori, font);
-│   │   │                     #   api/ (clientul dio cu token + ApiException), storage/ (token-ul în stocarea securizată)
+│   │   │                     #   api/ (clientul dio cu token, ApiException, sendRequest), storage/ (token-ul securizat),
+│   │   │                     #   format/ (sume ca text, luni și date în română)
 │   │   └── features/
 │   │       ├── auth/         # data/ (User, AuthApi: login, logout, me) + application/ (AuthController — cine e logat)
 │   │       │                 #   + presentation/ (ecranele splash, login, „finalizează pe site”)
+│   │       ├── expenses/     # data/ (Expense, ExpensesApi) + application/ (luna aleasă, lista pe lună, salvare / ștergere)
+│   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, membrii gospodăriei
 │   │       ├── home/         # presentation/ — ecranul Acasă și formatarea lui (data, textul admin / user)
 │   │       └── shell/        # AppShell — bara de tab-uri de jos
-│   ├── test/                 # Teste Flutter (user, api_exception, redirect, auth_controller, home_format)
+│   ├── test/                 # Teste Flutter (modele, ApiException, redirect, AuthController, formatări, cheltuieli, interceptor)
 │   ├── assets/fonts/         # Manrope (400–800, fișiere statice) + licența OFL.txt
 │   └── android/              # Proiectul Android gazdă: Application ID com.ourmoney.our_money,
 │                             #   numele „Our Money”; HTTP necriptat permis doar în debug

@@ -9,7 +9,20 @@ final _log = Logger('ApiClient');
 
 const _startedAtKey = 'startedAt';
 
-Dio createApiClient(TokenStorage tokenStorage) {
+/// Ce se face când serverul respinge token-ul (401 / 403) pe un endpoint de date.
+/// Implicit nimic; `main.dart` îl leagă de `AuthController.handleAuthError()`. Stă aici, în `core/`,
+/// ca nucleul să nu depindă de `features/auth` (care depinde, la rândul lui, de clientul API).
+final onAuthRejectedProvider = Provider<void Function()>((ref) => () {});
+
+/// Căile de autentificare nu declanșează re-verificarea: `handleAuthError()` cheamă chiar
+/// `auth/me/`, iar un 403 de acolo ar porni o buclă.
+bool shouldRecheckSession(RequestOptions request, int? status) =>
+    (status == 401 || status == 403) && !request.path.startsWith('auth/');
+
+Dio createApiClient(
+  TokenStorage tokenStorage, {
+  void Function()? onAuthRejected,
+}) {
   final dio = Dio(
     BaseOptions(
       baseUrl: '${AppConfig.apiBaseUrl}${AppConfig.apiPrefix}',
@@ -49,6 +62,12 @@ Dio createApiClient(TokenStorage tokenStorage) {
         } else {
           _log.severe(summary);
         }
+        if (onAuthRejected != null && shouldRecheckSession(request, status)) {
+          _log.warning(
+            'Cerere respinsă ($status) pe ${request.path}; re-verific sesiunea.',
+          );
+          onAuthRejected();
+        }
         handler.next(error);
       },
     ),
@@ -63,5 +82,9 @@ int _elapsedMs(RequestOptions request) {
 }
 
 final apiClientProvider = Provider<Dio>(
-  (ref) => createApiClient(ref.watch(tokenStorageProvider)),
+  (ref) => createApiClient(
+    ref.watch(tokenStorageProvider),
+    // Citit abia la momentul erorii, nu la construcție.
+    onAuthRejected: () => ref.read(onAuthRejectedProvider)(),
+  ),
 );

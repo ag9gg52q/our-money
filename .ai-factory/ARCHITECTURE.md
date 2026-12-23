@@ -2,7 +2,10 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-23 — aplicația mobilă: router-ul (go_router, redirect după starea de
+> Ultima actualizare: 2026-12-23 (felia 1, partea 1) — aplicația mobilă: datele și starea cheltuielilor
+> (modele, API, provider-e Riverpod), formatarea sumelor ca text și a lunilor, listele pentru formular
+> (categorii, subcategorii, membri), re-verificarea sesiunii la 401 / 403 pe endpoint-urile de date.
+> Anterior (2026-12-23, felia 0): router-ul (go_router, redirect după starea de
 > autentificare), bara de tab-uri și ecranele splash, login, „finalizează pe site” și Acasă; teste Flutter.
 > Anterior (2026-12-21): configurare, logging, tema, clientul API (dio + token), stocarea securizată a
 > token-ului și starea de autentificare (Riverpod).
@@ -487,10 +490,18 @@ our-money/
 │   │   │   ├── config.dart        # AppConfig: apiBaseUrl (--dart-define API_BASE_URL, implicit http://10.0.2.2:8000), apiPrefix /api/v1/
 │   │   │   ├── logging.dart       # setupLogging(): toate nivelurile în debug, INFO+ în release; fără secrete în loguri
 │   │   │   ├── theme.dart         # AppColors (culorile web-ului), appRadius, buildAppTheme() (Material 3, Manrope)
+│   │   │   ├── format/
+│   │   │   │   ├── money.dart     # Sume ca text, fără double: formatAmount() („1.234,50 lei”), parseAmountInput(),
+│   │   │   │   │                  #   toInputAmount(), formatExpenseCount() („20 de cheltuieli”)
+│   │   │   │   └── months.dart    # YearMonth (shift, firstDay / lastDay, contains); formatYearMonth(), formatDayHeader(),
+│   │   │   │                      #   formatShortDate(), formatApiDate() / parseApiDate()
 │   │   │   ├── api/
 │   │   │   │   ├── api_client.dart    # apiClientProvider: Dio cu baseUrl, timeouts, JSON; interceptor care pune
 │   │   │   │   │                      #   `Authorization: Token <cheie>` și loghează metodă, cale, status, durată
-│   │   │   │   │                      #   (FINE succes, WARNING 4xx, SEVERE 5xx / rețea), fără headere sau corp
+│   │   │   │   │                      #   (FINE succes, WARNING 4xx, SEVERE 5xx / rețea), fără headere sau corp;
+│   │   │   │   │                      #   la 401 / 403 în afara căilor `auth/` cheamă onAuthRejectedProvider
+│   │   │   │   │                      #   (legat în main.dart de AuthController.handleAuthError())
+│   │   │   │   ├── send.dart          # sendRequest(): DioException → ApiException, folosit de toate clasele *Api
 │   │   │   │   └── api_exception.dart # ApiException (mesaj, statusCode, fieldErrors, isUnauthorized) din erorile
 │   │   │   │                          #   DRF {"detail"} / pe câmpuri / non_field_errors și din erorile de rețea
 │   │   │   └── storage/
@@ -511,13 +522,27 @@ our-money/
 │   │       │       ├── login_screen.dart        # formular cu validare locală, parolă afișare / ascundere, „Intră” cu
 │   │       │       │                            #   încărcare; erorile ApiException deasupra formularului / sub câmpuri
 │   │       │       └── finish_on_web_screen.dart # cont fără gospodărie: mesaj, „Reîncearcă” (re-verifică me/), „Ieși”
+│   │       ├── expenses/
+│   │       │   ├── data/
+│   │       │   │   ├── expense.dart       # Expense (suma ca text, hasOpenDebts), ExpenseList (total, count), ExpenseInput
+│   │       │   │   │                      #   (câmpurile editabile, fără debts — PATCH-ul nu atinge datoriile)
+│   │       │   │   └── expenses_api.dart  # ExpensesApi: fetchMonth(YearMonth), create, update (PATCH), delete
+│   │       │   └── application/
+│   │       │       └── expenses_providers.dart # selectedExpensesMonthProvider, monthExpensesProvider (family pe lună,
+│   │       │                                   #   autoDispose, fără retry), ExpenseActions.save / delete (invalidează
+│   │       │                                   #   listele și selectează luna cheltuielii)
+│   │       ├── lookups/
+│   │       │   ├── data/                  # lookups.dart (Category, Subcategory, Member) + lookups_api.dart
+│   │       │   │                          #   (categories/, categories/<id>/subcategories/, households/current/ → membri)
+│   │       │   └── application/           # lookups_providers.dart: categoriesProvider, subcategoriesProvider, membersProvider
 │   │       ├── home/
 │   │       │   └── presentation/
 │   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, acțiuni rapide „În curând”, „Ieși”
 │   │       │       └── home_format.dart     # formatHomeDate() („miercuri, 23 decembrie”), homeIntro() (admin / user)
 │   │       └── shell/
 │   │           └── app_shell.dart           # Scaffold cu NavigationBar: Acasă + 3 tab-uri dezactivate „În curând”
-│   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format
+│   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format,
+│   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

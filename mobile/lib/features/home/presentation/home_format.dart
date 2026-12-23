@@ -1,10 +1,8 @@
-import 'package:intl/intl.dart';
-
+import '../../../core/format/months.dart';
 import '../../auth/data/user.dart';
 
 /// Data de pe ecranul Acasă, ca pe web: „marți, 23 decembrie”.
-String formatHomeDate(DateTime date) =>
-    DateFormat('EEEE, d MMMM', 'ro').format(date);
+String formatHomeDate(DateTime date) => formatDayHeader(date);
 
 /// Textul introductiv de sub salut; adminul și userul văd mesaje diferite, ca pe web.
 String homeIntro(User user) => user.isAdmin

@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../core/api/api_exception.dart';
+import '../../../core/api/send.dart';
 import 'user.dart';
 
 class AuthApi {
@@ -14,7 +14,7 @@ class AuthApi {
     required String username,
     required String password,
   }) async {
-    final response = await _send(
+    final response = await sendRequest(
       () => _dio.post<Map<String, dynamic>>(
         'auth/token/login/',
         data: {'username': username, 'password': password},
@@ -28,22 +28,14 @@ class AuthApi {
   }
 
   Future<void> logout() async {
-    await _send(() => _dio.post<void>('auth/token/logout/'));
+    await sendRequest(() => _dio.post<void>('auth/token/logout/'));
   }
 
   Future<User> fetchMe() async {
-    final response = await _send(
+    final response = await sendRequest(
       () => _dio.get<Map<String, dynamic>>('auth/me/'),
     );
     return User.fromJson(response.data!);
-  }
-
-  Future<Response<T>> _send<T>(Future<Response<T>> Function() request) async {
-    try {
-      return await request();
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
   }
 }
 
