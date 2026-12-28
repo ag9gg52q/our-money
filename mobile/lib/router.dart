@@ -8,6 +8,7 @@ import 'features/auth/data/user.dart';
 import 'features/auth/presentation/finish_on_web_screen.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/splash_screen.dart';
+import 'features/debts/presentation/open_debts_screen.dart';
 import 'features/expenses/data/expense.dart';
 import 'features/expenses/presentation/expense_form_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
@@ -121,6 +122,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         builder: (context, state) =>
             ExpenseFormScreen(expense: state.extra! as Expense),
+      ),
+      GoRoute(
+        path: Routes.debts,
+        builder: (context, state) => const OpenDebtsScreen(),
       ),
       GoRoute(
         path: Routes.incomeNew,

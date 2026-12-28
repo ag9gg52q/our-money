@@ -18,4 +18,7 @@ abstract final class Routes {
 
   /// Venitul de editat vine prin `extra` (API-ul nu are `GET incomes/<id>/`).
   static const incomeEdit = '/income/edit';
+
+  /// Lista datoriilor deschise (din tab-ul Cheltuieli), peste tab-uri.
+  static const debts = '/debts';
 }

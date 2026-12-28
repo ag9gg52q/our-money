@@ -143,7 +143,7 @@ our-money/
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
-├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă minimă, cheltuieli, venituri
+├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă minimă, cheltuieli, venituri, datorii
 │   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,
 │   │                         #   logging, intl, flutter_localizations, material_ui, url_launcher) + fontul Manrope
 │   ├── analysis_options.yaml # Reguli de lint (flutter_lints)
@@ -162,6 +162,7 @@ our-money/
 │   │       ├── expenses/     # data/ (Expense, ExpensesApi) + application/ (luna aleasă, lista pe lună, salvare / ștergere)
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
 │   │       ├── debts/        # data/ (OpenDebt, DebtsApi) + application/ (datoriile deschise, întoarcere, anulare)
+│   │       │                 #   + presentation/ (ecranul „Datorii deschise”, foaia de întoarcere)
 │   │       ├── incomes/      # data/ (Income, IncomesApi) + application/ (lista pe lună, salvare / ștergere)
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
 │   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, surse de venit, membrii gospodăriei

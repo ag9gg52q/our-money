@@ -211,13 +211,13 @@ Fiecare commit actualizează documentația de context. Înainte de fiecare commi
 
 ### Faza 2: Ecrane
 
-- [ ] Task 4: Ruta și butonul din Cheltuieli (depinde de 3)
+- [x] Task 4: Ruta și butonul din Cheltuieli (depinde de 3)
   - `routes.dart` / `router.dart`: `/debts` (peste tab-uri, cu `push`).
   - `expenses_screen.dart`: sub antetul lunii, butonul „Datorii deschise” cu numărul (`openDebtsCount` din lista
     lunii; insignă doar când > 0) → `/debts`.
   - Logging: FINE la deschiderea listei.
 
-- [ ] Task 5: Ecranul „Datorii deschise”, întoarcerea și anularea (depinde de 4)
+- [x] Task 5: Ecranul „Datorii deschise”, întoarcerea și anularea (depinde de 4)
   - `features/debts/presentation/open_debts_screen.dart`: rânduri „<datornic> îi datorează lui <plătitor>”,
     „<dată> · <magazin> · din <suma cheltuielii>”, suma, butoanele „Întoarsă” și ✕ (tooltip „Anulează datoria”);
     tragere pentru reîncărcare; stări încărcare / eroare / gol („Nimeni nu datorează nimic.”).
@@ -229,7 +229,7 @@ Fiecare commit actualizează documentația de context. Înainte de fiecare commi
     „Datoria a fost anulată.”.
   - Logging: FINE la afișare (numărul), INFO la confirmări (id), WARNING la eroare.
 
-- [ ] Task 6: Datoriile în formularul cheltuielii (depinde de 3)
+- [x] Task 6: Datoriile în formularul cheltuielii (depinde de 3)
   - `features/expenses/presentation/debt_rows.dart`: `DebtRowState` (cheie unică, id?, debtor, controlere pentru
     nume / sumă; `dispose`), widget-ul `DebtRowsSection` (bifa „Alții îmi datorează o parte” + indiciul, rândurile
     „Cine datorează” / „Nume” / „Sumă (lei)” / ✕, „+ Adaugă persoană”, eroarea pe listă).
@@ -242,7 +242,7 @@ Fiecare commit actualizează documentația de context. Înainte de fiecare commi
 
 ### Faza 3: Teste, verificare și documentație
 
-- [ ] Task 7: Teste Flutter (depinde de 1–6)
+- [x] Task 7: Teste Flutter (depinde de 1–6)
   - `expense_test.dart` (+ `debts`, `openDebtsCount`, `ExpenseInput.toJson` cu / fără `debts`), `open_debt_test.dart`,
     `api_exception_test.dart` (+ erori pe rânduri ignorate în `fieldErrors`, mesaj fără „{”), `debt_errors_test.dart`,
     `money_test.dart` (+ `amountToCents`), `debts_providers_test.dart` (API fals: întoarcerea / anularea
@@ -251,7 +251,7 @@ Fiecare commit actualizează documentația de context. Înainte de fiecare commi
     datorii la editare, validarea rândurilor), `redirect_test.dart` (+ `/debts`).
   - Verificare: `flutter test`, `flutter analyze`, `dart format --set-exit-if-changed lib test`.
 
-- [ ] Task 8: Verificare manuală pe emulator și documentația finală (depinde de 7)
+- [x] Task 8: Verificare manuală pe emulator și documentația finală (depinde de 7)
   - Pe emulator, cu Django local: butonul cu numărul corect; lista ca pe web; întoarcere totală și parțială (venitul
     „Datorie” apare în Venituri, cheltuiala datornicului membru în Cheltuieli, restul rămâne deschis); anulare;
     cheltuială nouă cu datorii (membru + „Altcineva”); editare (modific, adaug, șterg un rând; debifez); erorile

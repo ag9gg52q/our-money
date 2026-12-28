@@ -15,6 +15,8 @@ import '../../lookups/application/lookups_providers.dart';
 import '../../lookups/data/lookups.dart';
 import '../application/expenses_providers.dart';
 import '../data/expense.dart';
+import 'debt_errors.dart';
+import 'debt_rows.dart';
 import 'expense_form_logic.dart';
 
 final _log = Logger('ExpenseFormScreen');
@@ -41,6 +43,10 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
   String? _subcategoryId;
   String? _personId;
 
+  /// Rândurile de datorii (pornesc din datoriile deschise ale cheltuielii editate).
+  late final List<DebtRowState> _debtRows;
+  late bool _hasDebts;
+
   bool _submitting = false;
   ApiException? _error;
 
@@ -62,6 +68,11 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     _categoryId = expense?.category;
     _subcategoryId = expense?.subcategory;
     _personId = expense?.person;
+    _debtRows = [
+      for (final debt in expense?.openDebts ?? const <ExpenseDebt>[])
+        DebtRowState.fromDebt(debt),
+    ];
+    _hasDebts = _debtRows.isNotEmpty;
     _log.fine(
       _isEdit ? 'Editez cheltuiala ${expense!.id}' : 'Adaug o cheltuială',
     );
@@ -73,7 +84,37 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     _note.dispose();
     _link.dispose();
     _amount.dispose();
+    for (final row in _debtRows) {
+      row.dispose();
+    }
     super.dispose();
+  }
+
+  void _toggleDebts(bool value) {
+    _log.fine('Datorii ${value ? 'activate' : 'dezactivate'}');
+    setState(() {
+      _hasDebts = value;
+      _error = null;
+      // Ca pe web: bifarea pornește cu un rând gol.
+      if (value && _debtRows.isEmpty) _debtRows.add(DebtRowState());
+    });
+  }
+
+  void _addDebtRow() {
+    _log.fine('Rând de datorie adăugat');
+    setState(() {
+      _debtRows.add(DebtRowState());
+      _error = null;
+    });
+  }
+
+  void _removeDebtRow(DebtRowState row) {
+    _log.fine('Rând de datorie șters');
+    setState(() {
+      _debtRows.remove(row);
+      _error = null;
+    });
+    row.dispose();
   }
 
   void _clearServerError() {
@@ -103,6 +144,8 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       subcategory: _subcategoryId!,
       note: _note.text.trim(),
       link: _link.text.trim(),
+      // Lista completă a datoriilor deschise; bifa debifată le șterge (ca pe web).
+      debts: _hasDebts ? [for (final row in _debtRows) row.toInput()] : [],
     );
 
     _log.info(
@@ -233,12 +276,6 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
             ErrorBanner(message: banner),
             const SizedBox(height: 16),
           ],
-          if (expense != null && expense.hasOpenDebts) ...[
-            const InfoNote(
-              message: 'Datoriile acestei cheltuieli se gestionează pe site.',
-            ),
-            const SizedBox(height: 16),
-          ],
           DateField(
             date: _date,
             enabled: !_submitting,
@@ -351,6 +388,22 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
             validator: validateAmount,
             onChanged: (_) => _clearServerError(),
             onFieldSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 8),
+          DebtRowsSection(
+            enabled: !_submitting,
+            hasDebts: _hasDebts,
+            rows: _debtRows,
+            // Plătitorul nu își poate datora sieși.
+            memberOptions: [
+              for (final option in personOptions)
+                if (option.id != _personId) option,
+            ],
+            errors: parseDebtErrors(error),
+            onToggle: _toggleDebts,
+            onAdd: _addDebtRow,
+            onRemove: _removeDebtRow,
+            onChanged: () => setState(() => _error = null),
           ),
           const SizedBox(height: 24),
           SaveButton(busy: _submitting, onPressed: _save),

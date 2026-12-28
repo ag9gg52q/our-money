@@ -72,6 +72,8 @@ class _ExpenseListView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final children = <Widget>[
+      _OpenDebtsButton(count: list.openDebtsCount),
+      const SizedBox(height: 12),
       TotalCard(
         label: 'Total cheltuieli',
         total: list.total,
@@ -203,6 +205,42 @@ class _ExpenseRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Butonul „Datorii deschise” cu numărul lor din toată gospodăria (insignă doar când > 0).
+class _OpenDebtsButton extends StatelessWidget {
+  const _OpenDebtsButton({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(44),
+        backgroundColor: AppColors.surface,
+      ),
+      onPressed: () {
+        _log.fine('Deschid datoriile deschise ($count)');
+        context.push(Routes.debts);
+      },
+      icon: const Icon(Icons.people_outline),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Datorii deschise'),
+          if (count > 0) ...[
+            const SizedBox(width: 8),
+            Badge(
+              label: Text('$count'),
+              backgroundColor: AppColors.warm,
+              textColor: AppColors.surface,
+            ),
+          ],
+        ],
       ),
     );
   }

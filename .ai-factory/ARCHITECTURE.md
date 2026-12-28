@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-28 (felia 3, partea 1) — aplicația mobilă: datele și starea datoriilor (ExpenseDebt,
+> Ultima actualizare: 2026-12-28 (felia 3, partea 2) — aplicația mobilă: ecranul „Datorii deschise” (din tab-ul
+> Cheltuieli, cu numărul lor), întoarcerea (foaie de jos) și anularea, datoriile în formularul cheltuielii.
+> Anterior (2026-12-28, felia 3, partea 1) — aplicația mobilă: datele și starea datoriilor (ExpenseDebt,
 > OpenDebt, DebtsApi, întoarcere / anulare), ApiException păstrează corpul răspunsului, parseDebtErrors pentru
 > erorile pe rânduri, amountToCents, confirmAction.
 > Anterior (2026-12-28, felia 2, partea 2) — aplicația mobilă: tab-ul Venituri (listă pe lună cu
@@ -52,8 +54,9 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
   fără setările de sistem). Are deocamdată: login, ecranul „finalizează pe site” pentru contul fără
   gospodărie, un ecran Acasă minim (data, salutul, gospodăria, „Adaugă cheltuială”, „Adaugă venit”, „Ieși”) și
   tab-urile Cheltuieli și Venituri (lista lunii cu total, grupată pe zile; adăugare, editare, ștergere — fără
-  datorii, economii, template-uri sau filtre), într-o bară de tab-uri jos (Acasă, Cheltuieli, Venituri active;
-  Mai mult — „În curând”). Luna aleasă e comună celor două tab-uri.
+  economii, template-uri sau filtre), într-o bară de tab-uri jos (Acasă, Cheltuieli, Venituri active;
+  Mai mult — „În curând”). Luna aleasă e comună celor două tab-uri. Datoriile: în formularul cheltuielii
+  (membru sau nume din afară, sumă) și în ecranul „Datorii deschise” (din Cheltuieli), cu întoarcere și anulare.
   Sumele rămân text în formatul API-ului (fără `double`). Navigarea e
   centralizată în `router.dart`: funcția pură `resolveRedirect()` alege ecranul din starea de autentificare
   (se verifică / eroare → splash; nelogat → login; fără rol → „finalizează pe site”; cu rol → Acasă), iar
@@ -499,11 +502,12 @@ our-money/
 │   │   ├── main.dart              # Pornirea: setupLogging(), log cu adresa API, ProviderScope → OurMoneyApp
 │   │   ├── app.dart               # MaterialApp.router: tema, limba română, routerConfig din routerProvider
 │   │   ├── routes.dart            # Routes: adresele ecranelor (/splash, /login, /finish-on-web, /home, /expenses,
-│   │   │                          #   /expense/new, /expense/edit, /incomes, /income/new, /income/edit) — importat
-│   │   │                          #   de ecrane fără tot router-ul
+│   │   │                          #   /expense/new, /expense/edit, /incomes, /income/new, /income/edit, /debts) —
+│   │   │                          #   importat de ecrane fără tot router-ul
 │   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web; StatefulShellRoute.indexedStack
 │   │   │                          #   cu AppShell și ramurile /home, /expenses, /incomes (fiecare tab își păstrează
 │   │   │                          #   starea); formularele /expense/… și /income/… (elementul prin `extra`, altfel → lista)
+│   │   │                          #   și /debts, peste tab-uri
 │   │   │                          #   peste tab-uri; resolveRedirect() — funcție pură, testată; refreshListenable
 │   │   │                          #   legat de authControllerProvider; log FINE pentru fiecare redirect
 │   │   ├── core/
@@ -570,23 +574,32 @@ our-money/
 │   │       │   │                               #   autoDispose, fără retry), ExpenseActions.save / delete (invalidează
 │   │       │   │                               #   listele și selectează luna cheltuielii)
 │   │       │   └── presentation/
-│   │       │       ├── expenses_screen.dart    # tab-ul Cheltuieli: antet cu luna (‹ ›), total + număr, rânduri pe zile
+│   │       │       ├── expenses_screen.dart    # tab-ul Cheltuieli: antet cu luna (‹ ›), butonul „Datorii deschise” (cu
+│   │       │       │                           #   numărul lor), total + număr, rânduri pe zile
 │   │       │       │                           #   (nota pe max. 2 rânduri, eticheta „Bon” care deschide linkul, iconiță
 │   │       │       │                           #   la datorii deschise), tragere pentru reîncărcare, stări
 │   │       │       │                           #   încărcare / eroare („Reîncearcă”) / gol, buton „+”
 │   │       │       ├── expense_form_screen.dart # adăugare / editare: dată, categorie, subcategorie (depinde de categorie),
 │   │       │       │                           #   persoană (implicit userul), magazin, notă, link, sumă; active + valoarea
-│   │       │       │                           #   curentă la editare; buton „Deschide bonul” lângă link; ștergere cu
-│   │       │       │                           #   confirmare; notă pentru datorii deschise
+│   │       │       │                           #   curentă la editare; buton „Deschide bonul” lângă link; secțiunea de
+│   │       │       │                           #   datorii; ștergere cu confirmare
+│   │       │       ├── debt_rows.dart          # DebtRowState (rând cu controlere, toInput) + DebtRowsSection: bifa „Alții îmi
+│   │       │       │                           #   datorează o parte”, rânduri membru / „Altcineva” + nume / sumă, ✕, „+ Adaugă
+│   │       │       │                           #   persoană”, erorile pe rânduri și pe listă
 │   │       │       ├── expense_form_logic.dart # expenseFormFields — câmpurile cu loc pe ecran (restul erorilor merg în bandă)
 │   │       │       └── debt_errors.dart        # DebtErrors + parseDebtErrors(): erorile `debts` pe listă sau pe rânduri
 │   │       ├── debts/
 │   │       │   ├── data/
 │   │       │   │   ├── open_debt.dart     # OpenDebt (datornic membru / din afară, sumă, cheltuiala: dată, magazin, sumă, plătitor)
 │   │       │   │   └── debts_api.dart     # DebtsApi: fetchOpen (expenses/debts/), settle (sumă + dată), cancel
-│   │       │   └── application/
-│   │       │       └── debts_providers.dart # openDebtsProvider (autoDispose, fără retry), DebtActions.settle / cancel
-│   │       │                                #   (invalidează datoriile, cheltuielile și veniturile; luna nu se schimbă)
+│   │       │   ├── application/
+│   │       │   │   └── debts_providers.dart # openDebtsProvider (autoDispose, fără retry), DebtActions.settle / cancel
+│   │       │   │                            #   (invalidează datoriile, cheltuielile și veniturile; luna nu se schimbă)
+│   │       │   └── presentation/
+│   │       │       ├── open_debts_screen.dart # „Datorii deschise”: „X îi datorează lui Y”, dată · magazin · din suma, suma,
+│   │       │       │                          #   „Întoarsă” și ✕ (anulare cu confirmAction), reîncărcare, gol / eroare
+│   │       │       └── settle_debt_sheet.dart # foaia „Datorie întoarsă”: suma (implicit toată, ≤ datoria în bani
+│   │       │                                  #   întregi — validateSettleAmount), data (implicit azi), Renunță / Confirmă
 │   │       ├── incomes/
 │   │       │   ├── data/
 │   │       │   │   ├── income.dart        # Income (suma ca text), IncomeList (total, count), IncomeInput
@@ -618,7 +631,7 @@ our-money/
 │   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals),
 │   │                              #   validators, expenses_screens (teste de widget: listă, formular, ștergere),
 │   │                              #   income, incomes_providers (luna comună), incomes_screens (teste de widget),
-│   │                              #   open_debt, debt_errors, debts_providers
+│   │                              #   open_debt, debt_errors, debts_providers, open_debts_screen (widget)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

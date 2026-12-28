@@ -50,7 +50,21 @@ void main() {
       expect(serverFieldError(error, 'amount'), isNull);
     });
 
-    test('eroare pe datorii (câmp care nu e pe ecran) → bandă', () {
+    test('eroare pe un câmp care nu e pe ecran → bandă', () {
+      const error = ApiException(
+        'Gospodăria nu e validă.',
+        statusCode: 400,
+        fieldErrors: {
+          'household': ['Gospodăria nu e validă.'],
+        },
+      );
+      expect(
+        bannerMessage(error, expenseFormFields),
+        'Gospodăria nu e validă.',
+      );
+    });
+
+    test('eroare pe lista de datorii → sub secțiune, nu în bandă', () {
       const error = ApiException(
         'Datoriile depășesc suma.',
         statusCode: 400,
@@ -58,10 +72,7 @@ void main() {
           'debts': ['Datoriile depășesc suma.'],
         },
       );
-      expect(
-        bannerMessage(error, expenseFormFields),
-        'Datoriile depășesc suma.',
-      );
+      expect(bannerMessage(error, expenseFormFields), isNull);
     });
 
     test('fără eroare → nimic', () {

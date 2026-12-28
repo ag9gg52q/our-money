@@ -66,7 +66,11 @@ Widget _app(Widget child, {List<Expense> expenses = const []}) {
     overrides: [
       authControllerProvider.overrideWith(_FakeAuth.new),
       monthExpensesProvider(month).overrideWith(
-        (ref) async => ExpenseList(expenses: expenses, total: '2469.00'),
+        (ref) async => ExpenseList(
+          expenses: expenses,
+          total: '2469.00',
+          openDebtsCount: expenses.isEmpty ? 0 : 3,
+        ),
       ),
       categoriesProvider.overrideWith(
         (ref) async => const [
@@ -125,6 +129,8 @@ void main() {
 
     expect(find.text('2.469,00 lei'), findsOneWidget);
     expect(find.text('2 cheltuieli'), findsOneWidget);
+    expect(find.text('Datorii deschise'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
     expect(find.text('Lidl'), findsOneWidget);
     expect(find.text('Mega'), findsOneWidget);
     // Un singur antet pentru ziua cu două cheltuieli.
@@ -166,7 +172,7 @@ void main() {
     expect(find.text('Acest câmp nu poate fi gol.'), findsNWidgets(4));
   });
 
-  testWidgets('editare: câmpuri completate, nota despre datorii, ștergere', (
+  testWidgets('editare: câmpuri completate, datoria deschisă, ștergere', (
     tester,
   ) async {
     _tallScreen(tester);
@@ -186,10 +192,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Editează cheltuiala'), findsOneWidget);
+    // Datoria deschisă pornește ca rând: bifa activă, „Altcineva” cu numele și suma.
     expect(
-      find.text('Datoriile acestei cheltuieli se gestionează pe site.'),
-      findsOneWidget,
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isTrue,
     );
+    expect(find.text('Altcineva'), findsOneWidget);
+    expect(find.text('Ion'), findsOneWidget);
+    expect(find.text('100,00'), findsOneWidget);
     expect(find.text('Supermarket'), findsOneWidget);
     expect(find.text('1234,50'), findsOneWidget);
     expect(find.text('Cadou'), findsOneWidget);
@@ -204,5 +214,38 @@ void main() {
     await tester.tap(find.text('Anulează'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('formular nou: bifa datoriilor adaugă un rând validat', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await tester.pumpWidget(_app(const ExpenseFormScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cine datorează'), findsNothing);
+    await tester.tap(find.text('Alții îmi datorează o parte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cine datorează'), findsOneWidget);
+
+    // Plătitorul (ana) nu apare printre datornici; „Altcineva” cere un nume.
+    await tester.tap(find.text('Alege persoana'));
+    await tester.pumpAndSettle();
+    expect(find.text('ana'), findsOneWidget); // doar câmpul Persoană
+    await tester.tap(find.text('Altcineva').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Nume'), findsOneWidget);
+
+    await tester.tap(find.text('Adaugă persoană'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cine datorează'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Șterge persoana').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Cine datorează'), findsOneWidget);
+
+    await tester.tap(find.text('Salvează'));
+    await tester.pumpAndSettle();
+    // Categorie, subcategorie, magazin, suma cheltuielii + numele și suma datoriei.
+    expect(find.text('Acest câmp nu poate fi gol.'), findsNWidgets(6));
   });
 }

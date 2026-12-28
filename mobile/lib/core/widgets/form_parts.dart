@@ -61,12 +61,14 @@ class DateField extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     this.errorText,
+    this.label = 'Data',
   });
 
   final DateTime date;
   final bool enabled;
   final VoidCallback onTap;
   final String? errorText;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +77,7 @@ class DateField extends StatelessWidget {
       borderRadius: BorderRadius.circular(appRadius),
       child: InputDecorator(
         decoration: InputDecoration(
-          labelText: 'Data',
+          labelText: label,
           errorText: errorText,
           enabled: enabled,
           suffixIcon: const Icon(Icons.calendar_today_outlined),
