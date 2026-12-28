@@ -53,4 +53,13 @@ void main() {
     expect(formatIncomeCount(20), '20 de venituri');
     expect(formatIncomeCount(105), '105 venituri');
   });
+
+  test('amountToCents: bani întregi, fără double', () {
+    expect(amountToCents('12.50'), 1250);
+    expect(amountToCents('12.5'), 1250);
+    expect(amountToCents('7'), 700);
+    expect(amountToCents('0.01'), 1);
+    expect(amountToCents('-3.00'), -300);
+    expect(() => amountToCents('abc'), throwsFormatException);
+  });
 }

@@ -161,6 +161,7 @@ our-money/
 │   │       │                 #   + presentation/ (ecranele splash, login, „finalizează pe site”)
 │   │       ├── expenses/     # data/ (Expense, ExpensesApi) + application/ (luna aleasă, lista pe lună, salvare / ștergere)
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
+│   │       ├── debts/        # data/ (OpenDebt, DebtsApi) + application/ (datoriile deschise, întoarcere, anulare)
 │   │       ├── incomes/      # data/ (Income, IncomesApi) + application/ (lista pe lună, salvare / ștergere)
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
 │   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, surse de venit, membrii gospodăriei

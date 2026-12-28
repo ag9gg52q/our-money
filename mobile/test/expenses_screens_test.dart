@@ -46,7 +46,18 @@ Expense _expense(
   categoryName: 'Mâncare',
   subcategory: 's-1',
   subcategoryName: 'Supermarket',
-  hasOpenDebts: debts,
+  debts: debts
+      ? const [
+          ExpenseDebt(
+            id: 'd-1',
+            debtor: null,
+            debtorName: 'Ion',
+            debtorLabel: 'Ion',
+            amount: '100.00',
+            status: 'open',
+          ),
+        ]
+      : const [],
 );
 
 Widget _app(Widget child, {List<Expense> expenses = const []}) {

@@ -28,6 +28,16 @@ String? parseAmountInput(String input) {
   return '$whole.$fraction';
 }
 
+/// Suma din API în bani întregi, pentru comparații fără `double`: `"12.5"` → `1250`,
+/// `"-3.00"` → `-300`. Aruncă `FormatException` pentru un text care nu e sumă.
+int amountToCents(String apiAmount) {
+  final match = _apiPattern.firstMatch(apiAmount.trim());
+  if (match == null) throw FormatException('Sumă invalidă', apiAmount);
+  final fraction = (match.group(3) ?? '').padRight(2, '0').substring(0, 2);
+  final cents = int.parse(match.group(2)!) * 100 + int.parse(fraction);
+  return match.group(1) == '-' ? -cents : cents;
+}
+
 /// Suma din API pentru câmpul de editare: `"12.50"` → `"12,50"`.
 String toInputAmount(String apiAmount) => apiAmount.replaceFirst('.', ',');
 

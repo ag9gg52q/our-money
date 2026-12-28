@@ -20,7 +20,6 @@ Expense _expense(DateTime date) => Expense(
   categoryName: 'Mâncare',
   subcategory: 's-1',
   subcategoryName: 'Supermarket',
-  hasOpenDebts: false,
 );
 
 /// API fals: ține minte lunile cerute și întoarce cheltuiala salvată.

@@ -160,11 +160,15 @@ class SaveButton extends StatelessWidget {
   }
 }
 
-/// Dialogul de confirmare a ștergerii; întoarce `true` dacă utilizatorul a ales „Șterge”.
-Future<bool> confirmDelete(
+/// Dialog de confirmare cu două butoane; întoarce `true` dacă utilizatorul a confirmat.
+/// [destructive] colorează butonul de confirmare cu roșu (ștergere, anulare).
+Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String message,
+  required String confirmLabel,
+  String cancelLabel = 'Anulează',
+  bool destructive = false,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -174,15 +178,30 @@ Future<bool> confirmDelete(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Anulează'),
+          child: Text(cancelLabel),
         ),
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          style: destructive
+              ? TextButton.styleFrom(foregroundColor: AppColors.danger)
+              : null,
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Șterge'),
+          child: Text(confirmLabel),
         ),
       ],
     ),
   );
   return confirmed ?? false;
 }
+
+/// Dialogul de confirmare a ștergerii („Anulează” / „Șterge”).
+Future<bool> confirmDelete(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) => confirmAction(
+  context,
+  title: title,
+  message: message,
+  confirmLabel: 'Șterge',
+  destructive: true,
+);

@@ -2,7 +2,10 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-28 (felia 2, partea 2) — aplicația mobilă: tab-ul Venituri (listă pe lună cu
+> Ultima actualizare: 2026-12-28 (felia 3, partea 1) — aplicația mobilă: datele și starea datoriilor (ExpenseDebt,
+> OpenDebt, DebtsApi, întoarcere / anulare), ApiException păstrează corpul răspunsului, parseDebtErrors pentru
+> erorile pe rânduri, amountToCents, confirmAction.
+> Anterior (2026-12-28, felia 2, partea 2) — aplicația mobilă: tab-ul Venituri (listă pe lună cu
 > total, grupată pe zile), formularul de venit cu ștergere, cardul „Adaugă venit” de pe Acasă activ.
 > Anterior (2026-12-28, felia 2, partea 1) — aplicația mobilă: luna aleasă devine comună
 > (`core/state`), piese de UI și validatori comuni (`core/widgets`, `core/forms`) folosite de cheltuieli,
@@ -519,11 +522,12 @@ our-money/
 │   │   │   │   ├── total_card.dart    # TotalCard: eticheta, suma, numărul de elemente
 │   │   │   │   ├── status_views.dart  # ErrorView („Reîncearcă”), EmptyView, DayHeader, DayCard, groupByDay()
 │   │   │   │   └── form_parts.dart    # ChoiceOption, ChoiceField (dropdown), DateField + pickFormDate(), ErrorBanner,
-│   │   │   │                          #   InfoNote, SaveButton, confirmDelete() (dialogul de ștergere)
+│   │   │   │                          #   InfoNote, SaveButton, confirmAction() (dialog generic) / confirmDelete()
 │   │   │   ├── format/
 │   │   │   │   ├── text.dart      # capitalize() pentru titluri
 │   │   │   │   ├── money.dart     # Sume ca text, fără double: formatAmount() („1.234,50 lei”), parseAmountInput(),
-│   │   │   │   │                  #   toInputAmount(), formatExpenseCount() / formatIncomeCount() („20 de venituri”)
+│   │   │   │   │                  #   toInputAmount(), formatExpenseCount() / formatIncomeCount() („20 de venituri”),
+│   │   │   │   │                  #   amountToCents() (bani întregi, pentru comparații fără double)
 │   │   │   │   └── months.dart    # YearMonth (shift, firstDay / lastDay, contains); formatYearMonth(), formatDayHeader(),
 │   │   │   │                      #   formatShortDate(), formatApiDate() / parseApiDate()
 │   │   │   ├── api/
@@ -533,8 +537,9 @@ our-money/
 │   │   │   │   │                      #   la 401 / 403 în afara căilor `auth/` cheamă onAuthRejectedProvider
 │   │   │   │   │                      #   (legat în main.dart de AuthController.handleAuthError())
 │   │   │   │   ├── send.dart          # sendRequest(): DioException → ApiException, folosit de toate clasele *Api
-│   │   │   │   └── api_exception.dart # ApiException (mesaj, statusCode, fieldErrors, isUnauthorized) din erorile
-│   │   │   │                          #   DRF {"detail"} / pe câmpuri / non_field_errors și din erorile de rețea
+│   │   │   │   └── api_exception.dart # ApiException (mesaj, statusCode, fieldErrors, data, isUnauthorized) din erorile
+│   │   │   │                          #   DRF {"detail"} / pe câmpuri / non_field_errors și din erorile de rețea;
+│   │   │   │                          #   fieldErrors = doar listele de texte, `data` = corpul brut (erori pe rânduri)
 │   │   │   └── storage/
 │   │   │       └── token_storage.dart # TokenStorage (read / save / clear) peste flutter_secure_storage; tokenStorageProvider
 │   │   └── features/
@@ -555,8 +560,10 @@ our-money/
 │   │       │       └── finish_on_web_screen.dart # cont fără gospodărie: mesaj, „Reîncearcă” (re-verifică me/), „Ieși”
 │   │       ├── expenses/
 │   │       │   ├── data/
-│   │       │   │   ├── expense.dart       # Expense (suma ca text, hasOpenDebts), ExpenseList (total, count), ExpenseInput
-│   │       │   │   │                      #   (câmpurile editabile, fără debts — PATCH-ul nu atinge datoriile)
+│   │       │   │   ├── expense.dart       # Expense (suma ca text, debts, openDebts / hasOpenDebts), ExpenseDebt (membru sau
+│   │       │   │   │                      #   nume, sumă, open / settled / canceled), ExpenseList (total, count,
+│   │       │   │   │                      #   openDebtsCount), DebtInput, ExpenseInput (debts = lista completă a
+│   │       │   │   │                      #   datoriilor deschise, sau null = netrimisă)
 │   │       │   │   └── expenses_api.dart  # ExpensesApi: fetchMonth(YearMonth), create, update (PATCH), delete
 │   │       │   ├── application/
 │   │       │   │   └── expenses_providers.dart # monthExpensesProvider (family pe lună,
@@ -571,8 +578,15 @@ our-money/
 │   │       │       │                           #   persoană (implicit userul), magazin, notă, link, sumă; active + valoarea
 │   │       │       │                           #   curentă la editare; buton „Deschide bonul” lângă link; ștergere cu
 │   │       │       │                           #   confirmare; notă pentru datorii deschise
-│   │       │       └── expense_form_logic.dart # expenseFormFields — câmpurile cu loc pe ecran (restul erorilor, ex.
-│   │       │                                   #   debts, merg în bandă)
+│   │       │       ├── expense_form_logic.dart # expenseFormFields — câmpurile cu loc pe ecran (restul erorilor merg în bandă)
+│   │       │       └── debt_errors.dart        # DebtErrors + parseDebtErrors(): erorile `debts` pe listă sau pe rânduri
+│   │       ├── debts/
+│   │       │   ├── data/
+│   │       │   │   ├── open_debt.dart     # OpenDebt (datornic membru / din afară, sumă, cheltuiala: dată, magazin, sumă, plătitor)
+│   │       │   │   └── debts_api.dart     # DebtsApi: fetchOpen (expenses/debts/), settle (sumă + dată), cancel
+│   │       │   └── application/
+│   │       │       └── debts_providers.dart # openDebtsProvider (autoDispose, fără retry), DebtActions.settle / cancel
+│   │       │                                #   (invalidează datoriile, cheltuielile și veniturile; luna nu se schimbă)
 │   │       ├── incomes/
 │   │       │   ├── data/
 │   │       │   │   ├── income.dart        # Income (suma ca text), IncomeList (total, count), IncomeInput
@@ -603,7 +617,8 @@ our-money/
 │   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format,
 │   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals),
 │   │                              #   validators, expenses_screens (teste de widget: listă, formular, ștergere),
-│   │                              #   income, incomes_providers (luna comună), incomes_screens (teste de widget)
+│   │                              #   income, incomes_providers (luna comună), incomes_screens (teste de widget),
+│   │                              #   open_debt, debt_errors, debts_providers
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter
