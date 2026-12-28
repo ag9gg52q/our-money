@@ -3,31 +3,11 @@ import 'package:logging/logging.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/months.dart';
+import '../../../core/state/selected_month.dart';
 import '../data/expense.dart';
 import '../data/expenses_api.dart';
 
 final _log = Logger('Expenses');
-
-/// Luna afișată în lista de cheltuieli; se păstrează cât timp aplicația e deschisă.
-class SelectedExpensesMonth extends Notifier<YearMonth> {
-  @override
-  YearMonth build() => YearMonth.current();
-
-  void previous() => select(state.shift(-1));
-
-  void next() => select(state.shift(1));
-
-  void select(YearMonth month) {
-    if (month == state) return;
-    _log.fine('Luna aleasă: $month');
-    state = month;
-  }
-}
-
-final selectedExpensesMonthProvider =
-    NotifierProvider<SelectedExpensesMonth, YearMonth>(
-      SelectedExpensesMonth.new,
-    );
 
 /// Cheltuielile unei luni. `autoDispose`: o lună părăsită nu mai ține date în memorie.
 /// Fără reîncercare automată, ca eroarea să apară imediat, cu butonul „Reîncearcă”.
@@ -80,7 +60,7 @@ class ExpenseActions {
 
   void _afterChange(YearMonth month) {
     _ref.invalidate(monthExpensesProvider);
-    _ref.read(selectedExpensesMonthProvider.notifier).select(month);
+    _ref.read(selectedMonthProvider.notifier).select(month);
   }
 }
 

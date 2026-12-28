@@ -7,7 +7,11 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/format/money.dart';
 import '../../../core/format/months.dart';
 import '../../../core/open_link.dart';
+import '../../../core/state/selected_month.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/month_header.dart';
+import '../../../core/widgets/status_views.dart';
+import '../../../core/widgets/total_card.dart';
 import '../../../routes.dart';
 import '../application/expenses_providers.dart';
 import '../data/expense.dart';
@@ -20,7 +24,7 @@ class ExpensesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final month = ref.watch(selectedExpensesMonthProvider);
+    final month = ref.watch(selectedMonthProvider);
     final expenses = ref.watch(monthExpensesProvider(month));
 
     return Scaffold(
@@ -33,14 +37,14 @@ class ExpensesScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            _MonthHeader(month: month),
+            const MonthHeader(),
             Expanded(
               child: expenses.when(
                 data: (list) {
                   _log.fine('Afișez $month: ${list.count} cheltuieli');
                   return _ExpenseListView(month: month, list: list);
                 },
-                error: (error, _) => _ErrorView(
+                error: (error, _) => ErrorView(
                   message: error is ApiException
                       ? error.message
                       : 'A apărut o eroare neașteptată.',
@@ -59,44 +63,6 @@ class ExpensesScreen extends ConsumerWidget {
   }
 }
 
-class _MonthHeader extends ConsumerWidget {
-  const _MonthHeader({required this.month});
-
-  final YearMonth month;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(selectedExpensesMonthProvider.notifier);
-    final title = formatYearMonth(month);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Luna anterioară',
-            onPressed: notifier.previous,
-            icon: const Icon(Icons.chevron_left),
-          ),
-          Expanded(
-            child: Text(
-              // „decembrie 2026” → „Decembrie 2026” pentru titlu.
-              '${title[0].toUpperCase()}${title.substring(1)}',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Luna următoare',
-            onPressed: notifier.next,
-            icon: const Icon(Icons.chevron_right),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ExpenseListView extends ConsumerWidget {
   const _ExpenseListView({required this.month, required this.list});
 
@@ -106,18 +72,28 @@ class _ExpenseListView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final children = <Widget>[
-      _TotalCard(list: list),
+      TotalCard(
+        label: 'Total cheltuieli',
+        total: list.total,
+        countText: formatExpenseCount(list.count),
+      ),
       const SizedBox(height: 16),
     ];
 
     if (list.expenses.isEmpty) {
-      children.add(const _EmptyView());
+      children.add(
+        EmptyView(
+          icon: Icons.receipt_long_outlined,
+          message: 'Nicio cheltuială în luna aceasta.',
+          actionLabel: 'Adaugă cheltuială',
+          onAction: () => context.push(Routes.expenseNew),
+        ),
+      );
     } else {
-      // Lista vine sortată de server (cele mai noi primele): un grup nou la fiecare zi nouă.
-      for (final day in _groupByDay(list.expenses)) {
+      for (final day in groupByDay(list.expenses, (e) => e.date)) {
         children
-          ..add(_DayHeader(date: day.first.date))
-          ..add(_DayCard(expenses: day))
+          ..add(DayHeader(text: formatDayHeader(day.first.date)))
+          ..add(DayCard(rows: [for (final e in day) _ExpenseRow(expense: e)]))
           ..add(const SizedBox(height: 12));
       }
     }
@@ -132,95 +108,6 @@ class _ExpenseListView extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: children,
-      ),
-    );
-  }
-
-  static List<List<Expense>> _groupByDay(List<Expense> expenses) {
-    final days = <List<Expense>>[];
-    for (final expense in expenses) {
-      if (days.isEmpty || days.last.first.date != expense.date) {
-        days.add([expense]);
-      } else {
-        days.last.add(expense);
-      }
-    }
-    return days;
-  }
-}
-
-class _TotalCard extends StatelessWidget {
-  const _TotalCard({required this.list});
-
-  final ExpenseList list;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Total cheltuieli',
-              style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              formatAmount(list.total),
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              formatExpenseCount(list.count),
-              style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.date});
-
-  final DateTime date;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = formatDayHeader(date);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-      child: Text(
-        '${text[0].toUpperCase()}${text.substring(1)}',
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: AppColors.muted, fontWeight: FontWeight.w700),
-      ),
-    );
-  }
-}
-
-class _DayCard extends StatelessWidget {
-  const _DayCard({required this.expenses});
-
-  final List<Expense> expenses;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < expenses.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: AppColors.line),
-            _ExpenseRow(expense: expenses[i]),
-          ],
-        ],
       ),
     );
   }
@@ -356,72 +243,6 @@ class _ReceiptChip extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyView extends StatelessWidget {
-  const _EmptyView();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      child: Column(
-        children: [
-          const Icon(
-            Icons.receipt_long_outlined,
-            size: 48,
-            color: AppColors.muted,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Nicio cheltuială în luna aceasta.',
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            onPressed: () => context.push(Routes.expenseNew),
-            icon: const Icon(Icons.add),
-            label: const Text('Adaugă cheltuială'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off, size: 48, color: AppColors.muted),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
-              onPressed: onRetry,
-              child: const Text('Reîncearcă'),
-            ),
-          ],
         ),
       ),
     );

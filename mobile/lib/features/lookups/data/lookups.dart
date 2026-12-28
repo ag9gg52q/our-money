@@ -37,6 +37,24 @@ class Subcategory {
   final bool isActive;
 }
 
+class IncomeSource {
+  const IncomeSource({
+    required this.id,
+    required this.name,
+    required this.isActive,
+  });
+
+  factory IncomeSource.fromJson(Map<String, dynamic> json) => IncomeSource(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    isActive: json['is_active'] as bool,
+  );
+
+  final String id;
+  final String name;
+  final bool isActive;
+}
+
 class Member {
   const Member({required this.id, required this.username});
 

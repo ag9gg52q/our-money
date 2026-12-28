@@ -22,3 +22,8 @@ final membersProvider = FutureProvider.autoDispose<List<Member>>(
   (ref) => ref.watch(lookupsApiProvider).fetchMembers(),
   retry: (retryCount, error) => null,
 );
+
+final incomeSourcesProvider = FutureProvider.autoDispose<List<IncomeSource>>(
+  (ref) => ref.watch(lookupsApiProvider).fetchIncomeSources(),
+  retry: (retryCount, error) => null,
+);

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:our_money/core/api/api_exception.dart';
 import 'package:our_money/core/format/months.dart';
+import 'package:our_money/core/state/selected_month.dart';
 import 'package:our_money/features/expenses/application/expenses_providers.dart';
 import 'package:our_money/features/expenses/data/expense.dart';
 import 'package:our_money/features/expenses/data/expenses_api.dart';
@@ -68,15 +69,15 @@ void main() {
   });
 
   test('luna aleasă pornește de la luna curentă și se mută', () {
-    final notifier = container.read(selectedExpensesMonthProvider.notifier);
+    final notifier = container.read(selectedMonthProvider.notifier);
     final current = YearMonth.current();
 
-    expect(container.read(selectedExpensesMonthProvider), current);
+    expect(container.read(selectedMonthProvider), current);
     notifier.previous();
-    expect(container.read(selectedExpensesMonthProvider), current.shift(-1));
+    expect(container.read(selectedMonthProvider), current.shift(-1));
     notifier.next();
     notifier.next();
-    expect(container.read(selectedExpensesMonthProvider), current.shift(1));
+    expect(container.read(selectedMonthProvider), current.shift(1));
   });
 
   test('lista unei luni vine din API', () async {
@@ -99,7 +100,7 @@ void main() {
         .read(expenseActionsProvider)
         .save(_input(DateTime(2026, 3, 10)));
 
-    expect(container.read(selectedExpensesMonthProvider), month);
+    expect(container.read(selectedMonthProvider), month);
     await container.read(monthExpensesProvider(month).future);
     expect(api.requestedMonths, [month, month]);
     subscription.close();
@@ -107,12 +108,12 @@ void main() {
 
   test('o eroare la salvare ajunge la ecran și nu schimbă luna', () async {
     api.saveError = const ApiException('Eroare', statusCode: 400);
-    final before = container.read(selectedExpensesMonthProvider);
+    final before = container.read(selectedMonthProvider);
 
     await expectLater(
       container.read(expenseActionsProvider).save(_input(DateTime(2020, 1, 1))),
       throwsA(isA<ApiException>()),
     );
-    expect(container.read(selectedExpensesMonthProvider), before);
+    expect(container.read(selectedMonthProvider), before);
   });
 }

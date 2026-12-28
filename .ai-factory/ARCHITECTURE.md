@@ -2,7 +2,10 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-28 (felia 1, partea 2) — aplicația mobilă: tab-ul Cheltuieli (listă pe lună cu
+> Ultima actualizare: 2026-12-28 (felia 2, partea 1) — aplicația mobilă: luna aleasă devine comună
+> (`core/state`), piese de UI și validatori comuni (`core/widgets`, `core/forms`) folosite de cheltuieli,
+> datele și starea veniturilor (modele, API, provider-e) și sursele de venit în lookups.
+> Anterior (2026-12-28, felia 1, partea 2) — aplicația mobilă: tab-ul Cheltuieli (listă pe lună cu
 > total, grupată pe zile), formularul de adăugare / editare cu ștergere, tab-uri reale (StatefulShellRoute),
 > cardul „Adaugă cheltuială” de pe Acasă activ; teste de widget.
 > Anterior (2026-12-23, felia 1, partea 1): datele și starea cheltuielilor
@@ -502,9 +505,21 @@ our-money/
 │   │   │   ├── theme.dart         # AppColors (culorile web-ului), appRadius, buildAppTheme() (Material 3, Manrope)
 │   │   │   ├── open_link.dart     # openExternalLink(): deschide un link http(s) în browser, mesaj dacă nu se poate;
 │   │   │   │                      #   adresa nu se scrie în log
+│   │   │   ├── state/
+│   │   │   │   └── selected_month.dart # SelectedMonth / selectedMonthProvider: luna comună a tab-urilor pe lună
+│   │   │   ├── forms/
+│   │   │   │   └── validators.dart # validateRequiredText / Choice, validateAmount, validateLink (mesajele backend-ului),
+│   │   │   │                       #   serverFieldError(), bannerMessage(error, câmpurileFormularului)
+│   │   │   ├── widgets/
+│   │   │   │   ├── month_header.dart  # MonthHeader: ‹ Decembrie 2026 ›, legat de selectedMonthProvider
+│   │   │   │   ├── total_card.dart    # TotalCard: eticheta, suma, numărul de elemente
+│   │   │   │   ├── status_views.dart  # ErrorView („Reîncearcă”), EmptyView, DayHeader, DayCard, groupByDay()
+│   │   │   │   └── form_parts.dart    # ChoiceOption, ChoiceField (dropdown), DateField + pickFormDate(), ErrorBanner,
+│   │   │   │                          #   InfoNote, SaveButton, confirmDelete() (dialogul de ștergere)
 │   │   │   ├── format/
+│   │   │   │   ├── text.dart      # capitalize() pentru titluri
 │   │   │   │   ├── money.dart     # Sume ca text, fără double: formatAmount() („1.234,50 lei”), parseAmountInput(),
-│   │   │   │   │                  #   toInputAmount(), formatExpenseCount() („20 de cheltuieli”)
+│   │   │   │   │                  #   toInputAmount(), formatExpenseCount() / formatIncomeCount() („20 de venituri”)
 │   │   │   │   └── months.dart    # YearMonth (shift, firstDay / lastDay, contains); formatYearMonth(), formatDayHeader(),
 │   │   │   │                      #   formatShortDate(), formatApiDate() / parseApiDate()
 │   │   │   ├── api/
@@ -540,7 +555,7 @@ our-money/
 │   │       │   │   │                      #   (câmpurile editabile, fără debts — PATCH-ul nu atinge datoriile)
 │   │       │   │   └── expenses_api.dart  # ExpensesApi: fetchMonth(YearMonth), create, update (PATCH), delete
 │   │       │   ├── application/
-│   │       │   │   └── expenses_providers.dart # selectedExpensesMonthProvider, monthExpensesProvider (family pe lună,
+│   │       │   │   └── expenses_providers.dart # monthExpensesProvider (family pe lună,
 │   │       │   │                               #   autoDispose, fără retry), ExpenseActions.save / delete (invalidează
 │   │       │   │                               #   listele și selectează luna cheltuielii)
 │   │       │   └── presentation/
@@ -552,12 +567,21 @@ our-money/
 │   │       │       │                           #   persoană (implicit userul), magazin, notă, link, sumă; active + valoarea
 │   │       │       │                           #   curentă la editare; buton „Deschide bonul” lângă link; ștergere cu
 │   │       │       │                           #   confirmare; notă pentru datorii deschise
-│   │       │       └── expense_form_logic.dart # validatori (mesajele backend-ului) și împărțirea erorilor: sub câmp vs.
-│   │       │                                   #   bandă (non_field_errors, debts, rețea)
+│   │       │       └── expense_form_logic.dart # expenseFormFields — câmpurile cu loc pe ecran (restul erorilor, ex.
+│   │       │                                   #   debts, merg în bandă)
+│   │       ├── incomes/
+│   │       │   ├── data/
+│   │       │   │   ├── income.dart        # Income (suma ca text), IncomeList (total, count), IncomeInput
+│   │       │   │   └── incomes_api.dart   # IncomesApi: fetchMonth(YearMonth), create, update (PATCH), delete
+│   │       │   └── application/
+│   │       │       └── incomes_providers.dart # monthIncomesProvider (family pe lună, autoDispose, fără retry),
+│   │       │                                  #   IncomeActions.save / delete (invalidează și selectează luna comună)
 │   │       ├── lookups/
-│   │       │   ├── data/                  # lookups.dart (Category, Subcategory, Member) + lookups_api.dart
-│   │       │   │                          #   (categories/, categories/<id>/subcategories/, households/current/ → membri)
-│   │       │   └── application/           # lookups_providers.dart: categoriesProvider, subcategoriesProvider, membersProvider
+│   │       │   ├── data/                  # lookups.dart (Category, Subcategory, IncomeSource, Member) + lookups_api.dart
+│   │       │   │                          #   (categories/, categories/<id>/subcategories/, income-sources/,
+│   │       │   │                          #   households/current/ → membri)
+│   │       │   └── application/           # lookups_providers.dart: categoriesProvider, subcategoriesProvider,
+│   │       │                              #   incomeSourcesProvider, membersProvider
 │   │       ├── home/
 │   │       │   └── presentation/
 │   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, „Adaugă cheltuială” (activ),
@@ -568,7 +592,8 @@ our-money/
 │   │                                        #   Cheltuieli active (goBranch), Venituri și Mai mult „În curând”
 │   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format,
 │   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals),
-│   │                              #   expense_form_logic, expenses_screens (teste de widget: listă, formular, ștergere)
+│   │                              #   validators, expenses_screens (teste de widget: listă, formular, ștergere),
+│   │                              #   income, incomes_providers (luna comună)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

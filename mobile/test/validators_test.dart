@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:our_money/core/api/api_exception.dart';
+import 'package:our_money/core/forms/validators.dart';
 import 'package:our_money/features/expenses/presentation/expense_form_logic.dart';
 
 void main() {
@@ -30,7 +31,10 @@ void main() {
   group('erorile serverului', () {
     test('eroare generală → bandă', () {
       const error = ApiException('Nu se poate conecta la server.');
-      expect(bannerMessage(error), 'Nu se poate conecta la server.');
+      expect(
+        bannerMessage(error, expenseFormFields),
+        'Nu se poate conecta la server.',
+      );
     });
 
     test('eroare pe un câmp de pe ecran → sub câmp, fără bandă', () {
@@ -41,7 +45,7 @@ void main() {
           'store': ['Acest câmp nu poate fi gol.'],
         },
       );
-      expect(bannerMessage(error), isNull);
+      expect(bannerMessage(error, expenseFormFields), isNull);
       expect(serverFieldError(error, 'store'), 'Acest câmp nu poate fi gol.');
       expect(serverFieldError(error, 'amount'), isNull);
     });
@@ -54,11 +58,14 @@ void main() {
           'debts': ['Datoriile depășesc suma.'],
         },
       );
-      expect(bannerMessage(error), 'Datoriile depășesc suma.');
+      expect(
+        bannerMessage(error, expenseFormFields),
+        'Datoriile depășesc suma.',
+      );
     });
 
     test('fără eroare → nimic', () {
-      expect(bannerMessage(null), isNull);
+      expect(bannerMessage(null, expenseFormFields), isNull);
       expect(serverFieldError(null, 'store'), isNull);
     });
   });

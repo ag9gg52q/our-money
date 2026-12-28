@@ -31,13 +31,21 @@ String? parseAmountInput(String input) {
 /// Suma din API pentru câmpul de editare: `"12.50"` → `"12,50"`.
 String toInputAmount(String apiAmount) => apiAmount.replaceFirst('.', ',');
 
-/// „1 cheltuială”, „5 cheltuieli”, „20 de cheltuieli”: de la 20 în sus (și la 100, 101... dacă
-/// ultimele două cifre sunt 00 sau 20–99) numărul se leagă de substantiv prin „de”, ca pe web.
-String formatExpenseCount(int count) {
-  if (count == 1) return '1 cheltuială';
+/// „1 cheltuială”, „5 cheltuieli”, „20 de cheltuieli”.
+String formatExpenseCount(int count) =>
+    _formatCount(count, one: 'cheltuială', many: 'cheltuieli');
+
+/// „1 venit”, „5 venituri”, „20 de venituri”.
+String formatIncomeCount(int count) =>
+    _formatCount(count, one: 'venit', many: 'venituri');
+
+/// Regula românească pentru „de”, ca pe web: de la 20 în sus (și la 100, 101... doar dacă
+/// ultimele două cifre sunt 00 sau 20–99) numărul se leagă de substantiv prin „de”.
+String _formatCount(int count, {required String one, required String many}) {
+  if (count == 1) return '1 $one';
   final lastTwo = count % 100;
   final needsDe = count >= 20 && (lastTwo == 0 || lastTwo >= 20);
-  return '$count ${needsDe ? 'de ' : ''}cheltuieli';
+  return '$count ${needsDe ? 'de ' : ''}$many';
 }
 
 String _groupThousands(String digits) {

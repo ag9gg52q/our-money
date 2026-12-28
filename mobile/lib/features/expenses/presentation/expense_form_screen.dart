@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/money.dart';
 import '../../../core/format/months.dart';
+import '../../../core/forms/validators.dart';
 import '../../../core/open_link.dart';
-import '../../../core/theme.dart';
+import '../../../core/widgets/form_parts.dart';
+import '../../../core/widgets/status_views.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../lookups/application/lookups_providers.dart';
 import '../../lookups/data/lookups.dart';
@@ -79,12 +81,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 366)),
-    );
+    final picked = await pickFormDate(context, _date);
     if (picked != null && mounted) {
       setState(() {
         _date = picked;
@@ -113,69 +110,43 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
           ? 'Salvez cheltuiala ${_expense!.id}'
           : 'Salvez o cheltuială nouă',
     );
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(expenseActionsProvider).save(input, id: _expense?.id);
-      if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            _isEdit
-                ? 'Cheltuiala a fost salvată.'
-                : 'Cheltuiala a fost adăugată.',
-          ),
-        ),
-      );
-      context.pop();
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
+    await _run(
+      () => ref.read(expenseActionsProvider).save(input, id: _expense?.id),
+      _isEdit ? 'Cheltuiala a fost salvată.' : 'Cheltuiala a fost adăugată.',
+    );
   }
 
-  Future<void> _confirmDelete() async {
+  Future<void> _delete() async {
     final expense = _expense!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Șterge cheltuiala'),
-        content: Text(
+    final confirmed = await confirmDelete(
+      context,
+      title: 'Șterge cheltuiala',
+      message:
           'Ștergi cheltuiala de ${formatAmount(expense.amount)} din '
           '${formatShortDate(expense.date)} (${expense.categoryName} / '
           '${expense.subcategoryName}). Acțiunea nu poate fi anulată.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Anulează'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Șterge'),
-          ),
-        ],
-      ),
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     _log.info('Șterg cheltuiala ${expense.id}');
+    await _run(
+      () => ref.read(expenseActionsProvider).delete(expense),
+      'Cheltuiala a fost ștearsă.',
+    );
+  }
+
+  /// Rulează o acțiune pe server: încărcare, apoi mesaj + înapoi, sau eroarea în formular.
+  Future<void> _run(Future<void> Function() action, String successText) async {
     setState(() {
       _submitting = true;
       _error = null;
     });
+    // Capturat înainte de `await`: mesajul apare pe ecranul de dedesubt, după `pop`.
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(expenseActionsProvider).delete(expense);
+      await action();
       if (!mounted) return;
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Cheltuiala a fost ștearsă.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(successText)));
       context.pop();
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error);
@@ -197,7 +168,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
           if (_isEdit)
             IconButton(
               tooltip: 'Șterge',
-              onPressed: _submitting ? null : _confirmDelete,
+              onPressed: _submitting ? null : _delete,
               icon: const Icon(Icons.delete_outline),
             ),
         ],
@@ -207,7 +178,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
           (AsyncData(value: final cats), AsyncData(value: final people)) =>
             _buildForm(cats, people, userId),
           (AsyncError(:final error), _) ||
-          (_, AsyncError(:final error)) => _LookupError(
+          (_, AsyncError(:final error)) => ErrorView(
             message: error is ApiException
                 ? error.message
                 : 'A apărut o eroare neașteptată.',
@@ -230,6 +201,8 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     String? userId,
   ) {
     final expense = _expense;
+    final error = _error;
+    final banner = bannerMessage(error, expenseFormFields);
     // Ca pe web: la o cheltuială nouă, persoana implicită e userul logat (doar dacă e membru;
     // altfel câmpul rămâne de ales).
     if (expense == null &&
@@ -237,17 +210,15 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
         members.any((m) => m.id == userId)) {
       _personId = userId;
     }
-    final error = _error;
-    final banner = bannerMessage(error);
 
     // Ca pe web: elementele active, plus valoarea curentă a cheltuielii editate (chiar dacă
     // între timp a fost dezactivată).
-    final categoryOptions = [
+    final categoryOptions = <ChoiceOption>[
       for (final category in categories)
         if (category.isActive || category.id == expense?.category)
           (id: category.id, name: category.name),
     ];
-    final personOptions = [
+    final personOptions = <ChoiceOption>[
       for (final member in members) (id: member.id, name: member.username),
       if (expense != null && !members.any((m) => m.id == expense.person))
         (id: expense.person, name: expense.personName),
@@ -259,49 +230,56 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (banner != null) ...[
-            _ErrorBanner(message: banner),
+            ErrorBanner(message: banner),
             const SizedBox(height: 16),
           ],
           if (expense != null && expense.hasOpenDebts) ...[
-            const _InfoNote(
+            const InfoNote(
               message: 'Datoriile acestei cheltuieli se gestionează pe site.',
             ),
             const SizedBox(height: 16),
           ],
-          _DateField(
+          DateField(
             date: _date,
             enabled: !_submitting,
             errorText: serverFieldError(error, 'date'),
             onTap: _pickDate,
           ),
           const SizedBox(height: 16),
-          _choiceField(
+          ChoiceField(
+            // Cheia se schimbă cu valoarea: câmpul se reconstruiește cu ea selectată.
+            key: ValueKey('category-$_categoryId-${categoryOptions.length}'),
             label: 'Categorie',
             hint: 'Selectează categoria',
             value: _categoryId,
             options: categoryOptions,
             errorText: serverFieldError(error, 'category'),
-            onChanged: (value) => setState(() {
-              if (value == _categoryId) return;
-              _categoryId = value;
-              // Subcategoria aparține categoriei: la schimbare se alege din nou.
-              _subcategoryId = null;
-              _error = null;
-            }),
+            onChanged: _submitting
+                ? null
+                : (value) => setState(() {
+                    if (value == _categoryId) return;
+                    _categoryId = value;
+                    // Subcategoria aparține categoriei: la schimbare se alege din nou.
+                    _subcategoryId = null;
+                    _error = null;
+                  }),
           ),
           const SizedBox(height: 16),
           _subcategoryField(),
           const SizedBox(height: 16),
-          _choiceField(
+          ChoiceField(
+            key: ValueKey('person-$_personId-${personOptions.length}'),
             label: 'Persoană',
             hint: 'Selectează persoana',
             value: _personId,
             options: personOptions,
             errorText: serverFieldError(error, 'person'),
-            onChanged: (value) => setState(() {
-              _personId = value;
-              _error = null;
-            }),
+            onChanged: _submitting
+                ? null
+                : (value) => setState(() {
+                    _personId = value;
+                    _error = null;
+                  }),
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -375,18 +353,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
             onFieldSubmitted: (_) => _save(),
           ),
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _submitting ? null : _save,
-            child: _submitting
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.surface,
-                    ),
-                  )
-                : const Text('Salvează'),
-          ),
+          SaveButton(busy: _submitting, onPressed: _save),
         ],
       ),
     );
@@ -395,18 +362,18 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
   Widget _subcategoryField() {
     final categoryId = _categoryId;
     if (categoryId == null) {
-      return _choiceField(
+      return const ChoiceField(
         label: 'Subcategorie',
         hint: 'Selectează întâi categoria',
         value: null,
-        options: const [],
+        options: [],
         onChanged: null,
       );
     }
 
     final subcategories = ref.watch(subcategoriesProvider(categoryId));
     return subcategories.when(
-      data: (items) => _choiceField(
+      data: (items) => ChoiceField(
         // Cheia include categoria: la schimbarea ei câmpul se reconstruiește, gol.
         key: ValueKey('subcategory-$categoryId'),
         label: 'Subcategorie',
@@ -418,12 +385,14 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
               (id: item.id, name: item.name),
         ],
         errorText: serverFieldError(_error, 'subcategory'),
-        onChanged: (value) => setState(() {
-          _subcategoryId = value;
-          _error = null;
-        }),
+        onChanged: _submitting
+            ? null
+            : (value) => setState(() {
+                _subcategoryId = value;
+                _error = null;
+              }),
       ),
-      error: (error, _) => _choiceField(
+      error: (error, _) => ChoiceField(
         label: 'Subcategorie',
         hint: 'Subcategoriile nu au putut fi încărcate',
         value: null,
@@ -431,146 +400,12 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
         errorText: error is ApiException ? error.message : null,
         onChanged: null,
       ),
-      loading: () => _choiceField(
+      loading: () => const ChoiceField(
         label: 'Subcategorie',
         hint: 'Se încarcă...',
         value: null,
-        options: const [],
+        options: [],
         onChanged: null,
-      ),
-    );
-  }
-
-  Widget _choiceField({
-    Key? key,
-    required String label,
-    required String hint,
-    required String? value,
-    required List<({String id, String name})> options,
-    required ValueChanged<String?>? onChanged,
-    String? errorText,
-  }) {
-    // O valoare care nu mai e printre opțiuni ar face dropdown-ul să arunce o eroare.
-    final selected = options.any((o) => o.id == value) ? value : null;
-    return DropdownButtonFormField<String>(
-      key: key ?? ValueKey('$label-$selected-${options.length}'),
-      initialValue: selected,
-      isExpanded: true,
-      hint: Text(hint),
-      decoration: InputDecoration(labelText: label, errorText: errorText),
-      items: [
-        for (final option in options)
-          DropdownMenuItem(
-            value: option.id,
-            child: Text(option.name, overflow: TextOverflow.ellipsis),
-          ),
-      ],
-      onChanged: _submitting ? null : onChanged,
-      validator: validateRequiredChoice,
-    );
-  }
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.date,
-    required this.enabled,
-    required this.onTap,
-    this.errorText,
-  });
-
-  final DateTime date;
-  final bool enabled;
-  final VoidCallback onTap;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(appRadius),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: 'Data',
-          errorText: errorText,
-          enabled: enabled,
-          suffixIcon: const Icon(Icons.calendar_today_outlined),
-        ),
-        child: Text(formatShortDate(date)),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.dangerSoft,
-        borderRadius: BorderRadius.circular(appRadius),
-      ),
-      child: Text(message, style: const TextStyle(color: AppColors.danger)),
-    );
-  }
-}
-
-class _InfoNote extends StatelessWidget {
-  const _InfoNote({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.warmSoft,
-        borderRadius: BorderRadius.circular(appRadius),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, size: 18, color: AppColors.warm),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(message, style: const TextStyle(color: AppColors.warm)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LookupError extends StatelessWidget {
-  const _LookupError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off, size: 48, color: AppColors.muted),
-            const SizedBox(height: 16),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 24),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
-              onPressed: onRetry,
-              child: const Text('Reîncearcă'),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -46,4 +46,11 @@ void main() {
     expect(formatExpenseCount(101), '101 cheltuieli');
     expect(formatExpenseCount(120), '120 de cheltuieli');
   });
+
+  test('formatIncomeCount: aceeași regulă', () {
+    expect(formatIncomeCount(1), '1 venit');
+    expect(formatIncomeCount(3), '3 venituri');
+    expect(formatIncomeCount(20), '20 de venituri');
+    expect(formatIncomeCount(105), '105 venituri');
+  });
 }

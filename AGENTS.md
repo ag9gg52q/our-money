@@ -154,13 +154,15 @@ our-money/
 │   │   ├── router.dart       # Rutele (login, tab-urile Acasă / Cheltuieli, formularele) și redirect-ul după starea de autentificare
 │   │   ├── core/             # Comun: config.dart (adresa API), logging.dart, theme.dart (culori, font);
 │   │   │                     #   api/ (clientul dio cu token, ApiException, sendRequest), storage/ (token-ul securizat),
-│   │   │                     #   format/ (sume ca text, luni și date în română), open_link.dart (link în browser)
+│   │   │                     #   format/ (sume ca text, luni și date în română), open_link.dart (link în browser),
+│   │   │                     #   state/ (luna comună), widgets/ (piese de UI comune), forms/ (validatori)
 │   │   └── features/
 │   │       ├── auth/         # data/ (User, AuthApi: login, logout, me) + application/ (AuthController — cine e logat)
 │   │       │                 #   + presentation/ (ecranele splash, login, „finalizează pe site”)
 │   │       ├── expenses/     # data/ (Expense, ExpensesApi) + application/ (luna aleasă, lista pe lună, salvare / ștergere)
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
-│   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, membrii gospodăriei
+│   │       ├── incomes/      # data/ (Income, IncomesApi) + application/ (lista pe lună, salvare / ștergere)
+│   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, surse de venit, membrii gospodăriei
 │   │       ├── home/         # presentation/ — ecranul Acasă și formatarea lui (data, textul admin / user)
 │   │       └── shell/        # AppShell — bara de tab-uri de jos
 │   ├── test/                 # Teste Flutter (modele, ApiException, redirect, AuthController, formatări, cheltuieli, interceptor)
