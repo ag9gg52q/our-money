@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme.dart';
+import '../../../routes.dart';
 import '../../auth/application/auth_controller.dart';
 import 'home_format.dart';
 
@@ -50,12 +52,16 @@ class HomeScreen extends ConsumerWidget {
             _HouseholdCard(name: user.household!.name),
           ],
           const SizedBox(height: 20),
-          const _QuickAction(
+          _QuickAction(
             icon: Icons.add,
             title: 'Adaugă cheltuială',
-            description: 'Completează manual sau pornește de la un template.',
+            description: 'Completează data, categoria, magazinul și suma.',
             color: AppColors.accent,
             background: AppColors.accentSoft,
+            onTap: () {
+              _log.fine('Acasă → adaugă cheltuială');
+              context.push(Routes.expenseNew);
+            },
           ),
           const SizedBox(height: 12),
           const _QuickAction(
@@ -124,7 +130,7 @@ class _HouseholdCard extends StatelessWidget {
   }
 }
 
-/// Card de acțiune rapidă; deocamdată dezactivat, marcat „În curând”.
+/// Card de acțiune rapidă; fără [onTap] e dezactivat și marcat „În curând”.
 class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
@@ -132,6 +138,7 @@ class _QuickAction extends StatelessWidget {
     required this.description,
     required this.color,
     required this.background,
+    this.onTap,
   });
 
   final IconData icon;
@@ -139,50 +146,59 @@ class _QuickAction extends StatelessWidget {
   final String description;
   final Color color;
   final Color background;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final enabled = onTap != null;
     return Opacity(
-      opacity: 0.6,
+      opacity: enabled ? 1 : 0.6,
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(appRadius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: background,
+                    borderRadius: BorderRadius.circular(appRadius),
+                  ),
+                  child: Icon(icon, color: color),
                 ),
-                child: Icon(icon, color: color),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      description,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.muted,
+                      const SizedBox(height: 2),
+                      Text(
+                        description,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.muted,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              const _SoonChip(),
-            ],
+                const SizedBox(width: 8),
+                if (enabled)
+                  const Icon(Icons.chevron_right, color: AppColors.muted)
+                else
+                  const _SoonChip(),
+              ],
+            ),
           ),
         ),
       ),

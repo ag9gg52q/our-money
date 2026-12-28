@@ -2,7 +2,10 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-23 (felia 1, partea 1) — aplicația mobilă: datele și starea cheltuielilor
+> Ultima actualizare: 2026-12-28 (felia 1, partea 2) — aplicația mobilă: tab-ul Cheltuieli (listă pe lună cu
+> total, grupată pe zile), formularul de adăugare / editare cu ștergere, tab-uri reale (StatefulShellRoute),
+> cardul „Adaugă cheltuială” de pe Acasă activ; teste de widget.
+> Anterior (2026-12-23, felia 1, partea 1): datele și starea cheltuielilor
 > (modele, API, provider-e Riverpod), formatarea sumelor ca text și a lunilor, listele pentru formular
 > (categorii, subcategorii, membri), re-verificarea sesiunii la 401 / 403 pe endpoint-urile de date.
 > Anterior (2026-12-23, felia 0): router-ul (go_router, redirect după starea de
@@ -38,9 +41,11 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
   butonul „Economii” deschide popup-ul economiilor: sold, operațiuni, adăugare, editare, ștergere),
   Status și 404.
 - **Mobil** (`mobile/`): aplicație Flutter (Dart), doar Android, cu UI propriu (nu o copie a web-ului,
-  fără setările de sistem). Are deocamdată felia 0: login, ecranul „finalizează pe site” pentru contul fără
-  gospodărie și un ecran Acasă minim (data, salutul, gospodăria, acțiunile rapide marcate „În curând”, „Ieși”),
-  într-o bară de tab-uri jos (Acasă activ; Cheltuieli, Venituri, Mai mult — „În curând”). Navigarea e
+  fără setările de sistem). Are deocamdată: login, ecranul „finalizează pe site” pentru contul fără
+  gospodărie, un ecran Acasă minim (data, salutul, gospodăria, „Adaugă cheltuială”, „Ieși”) și tab-ul
+  Cheltuieli (lista lunii cu total, grupată pe zile; adăugare, editare, ștergere — fără datorii, template-uri
+  sau filtre), într-o bară de tab-uri jos (Acasă și Cheltuieli active; Venituri, Mai mult — „În curând”).
+  Sumele rămân text în formatul API-ului (fără `double`). Navigarea e
   centralizată în `router.dart`: funcția pură `resolveRedirect()` alege ecranul din starea de autentificare
   (se verifică / eroare → splash; nelogat → login; fără rol → „finalizează pe site”; cu rol → Acasă), iar
   ecranele nu navighează singure — doar schimbă starea.
@@ -476,20 +481,27 @@ our-money/
 │           └── health.ts          # fetchHealth() + tipul HealthResponse
 ├── mobile/                        # Aplicația mobilă Android (Flutter) — felia 0: login, shell cu tab-uri, Acasă
 │   ├── pubspec.yaml               # Pachetul `our_money`; dependențe: flutter_riverpod, go_router, dio,
-│   │                              #   flutter_secure_storage, logging, intl, flutter_localizations, material_ui;
+│   │                              #   flutter_secure_storage, logging, intl, flutter_localizations, material_ui,
+│   │                              #   url_launcher (deschiderea linkului bonului în browser);
 │   │                              #   fontul Manrope (400, 500, 600, 700, 800)
 │   ├── pubspec.lock               # Versiunile exacte (în git)
 │   ├── analysis_options.yaml      # flutter_lints
 │   ├── lib/
 │   │   ├── main.dart              # Pornirea: setupLogging(), log cu adresa API, ProviderScope → OurMoneyApp
 │   │   ├── app.dart               # MaterialApp.router: tema, limba română, routerConfig din routerProvider
-│   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web și /home (în ShellRoute
-│   │   │                          #   cu AppShell); resolveRedirect() — funcție pură, testată; refreshListenable
+│   │   ├── routes.dart            # Routes: adresele ecranelor (/splash, /login, /finish-on-web, /home, /expenses,
+│   │   │                          #   /expense/new, /expense/edit) — importat de ecrane fără tot router-ul
+│   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web; StatefulShellRoute.indexedStack
+│   │   │                          #   cu AppShell și ramurile /home și /expenses (fiecare tab își păstrează starea);
+│   │   │                          #   formularele /expense/new și /expense/edit (cheltuiala prin `extra`, altfel → /expenses)
+│   │   │                          #   peste tab-uri; resolveRedirect() — funcție pură, testată; refreshListenable
 │   │   │                          #   legat de authControllerProvider; log FINE pentru fiecare redirect
 │   │   ├── core/
 │   │   │   ├── config.dart        # AppConfig: apiBaseUrl (--dart-define API_BASE_URL, implicit http://10.0.2.2:8000), apiPrefix /api/v1/
 │   │   │   ├── logging.dart       # setupLogging(): toate nivelurile în debug, INFO+ în release; fără secrete în loguri
 │   │   │   ├── theme.dart         # AppColors (culorile web-ului), appRadius, buildAppTheme() (Material 3, Manrope)
+│   │   │   ├── open_link.dart     # openExternalLink(): deschide un link http(s) în browser, mesaj dacă nu se poate;
+│   │   │   │                      #   adresa nu se scrie în log
 │   │   │   ├── format/
 │   │   │   │   ├── money.dart     # Sume ca text, fără double: formatAmount() („1.234,50 lei”), parseAmountInput(),
 │   │   │   │   │                  #   toInputAmount(), formatExpenseCount() („20 de cheltuieli”)
@@ -527,27 +539,41 @@ our-money/
 │   │       │   │   ├── expense.dart       # Expense (suma ca text, hasOpenDebts), ExpenseList (total, count), ExpenseInput
 │   │       │   │   │                      #   (câmpurile editabile, fără debts — PATCH-ul nu atinge datoriile)
 │   │       │   │   └── expenses_api.dart  # ExpensesApi: fetchMonth(YearMonth), create, update (PATCH), delete
-│   │       │   └── application/
-│   │       │       └── expenses_providers.dart # selectedExpensesMonthProvider, monthExpensesProvider (family pe lună,
-│   │       │                                   #   autoDispose, fără retry), ExpenseActions.save / delete (invalidează
-│   │       │                                   #   listele și selectează luna cheltuielii)
+│   │       │   ├── application/
+│   │       │   │   └── expenses_providers.dart # selectedExpensesMonthProvider, monthExpensesProvider (family pe lună,
+│   │       │   │                               #   autoDispose, fără retry), ExpenseActions.save / delete (invalidează
+│   │       │   │                               #   listele și selectează luna cheltuielii)
+│   │       │   └── presentation/
+│   │       │       ├── expenses_screen.dart    # tab-ul Cheltuieli: antet cu luna (‹ ›), total + număr, rânduri pe zile
+│   │       │       │                           #   (nota pe max. 2 rânduri, eticheta „Bon” care deschide linkul, iconiță
+│   │       │       │                           #   la datorii deschise), tragere pentru reîncărcare, stări
+│   │       │       │                           #   încărcare / eroare („Reîncearcă”) / gol, buton „+”
+│   │       │       ├── expense_form_screen.dart # adăugare / editare: dată, categorie, subcategorie (depinde de categorie),
+│   │       │       │                           #   persoană (implicit userul), magazin, notă, link, sumă; active + valoarea
+│   │       │       │                           #   curentă la editare; buton „Deschide bonul” lângă link; ștergere cu
+│   │       │       │                           #   confirmare; notă pentru datorii deschise
+│   │       │       └── expense_form_logic.dart # validatori (mesajele backend-ului) și împărțirea erorilor: sub câmp vs.
+│   │       │                                   #   bandă (non_field_errors, debts, rețea)
 │   │       ├── lookups/
 │   │       │   ├── data/                  # lookups.dart (Category, Subcategory, Member) + lookups_api.dart
 │   │       │   │                          #   (categories/, categories/<id>/subcategories/, households/current/ → membri)
 │   │       │   └── application/           # lookups_providers.dart: categoriesProvider, subcategoriesProvider, membersProvider
 │   │       ├── home/
 │   │       │   └── presentation/
-│   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, acțiuni rapide „În curând”, „Ieși”
+│   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, „Adaugă cheltuială” (activ),
+│   │       │       │                        #   „Adaugă venit” („În curând”), „Ieși”
 │   │       │       └── home_format.dart     # formatHomeDate() („miercuri, 23 decembrie”), homeIntro() (admin / user)
 │   │       └── shell/
-│   │           └── app_shell.dart           # Scaffold cu NavigationBar: Acasă + 3 tab-uri dezactivate „În curând”
+│   │           └── app_shell.dart           # Scaffold cu NavigationBar legat de StatefulNavigationShell: Acasă și
+│   │                                        #   Cheltuieli active (goBranch), Venituri și Mai mult „În curând”
 │   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format,
-│   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals)
+│   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals),
+│   │                              #   expense_form_logic, expenses_screens (teste de widget: listă, formular, ștergere)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter
 │       └── app/src/
-│           ├── main/AndroidManifest.xml   # android:label „Our Money”
+│           ├── main/AndroidManifest.xml   # android:label „Our Money”; <queries> pentru VIEW http / https (url_launcher)
 │           └── debug/AndroidManifest.xml  # INTERNET + usesCleartextTraffic="true" — doar în debug
 ├── .github/workflows/deploy.yml   # GitHub Actions: la push pe main → migrări pe Neon + publicare pe Vercel
 ├── .ai-factory/                   # Context AI Factory (descriere, arhitectură, reguli, roadmap)

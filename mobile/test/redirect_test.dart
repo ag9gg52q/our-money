@@ -83,6 +83,23 @@ void main() {
       }
     });
 
+    test('pe Cheltuieli și pe formulare → rămâne', () {
+      for (final location in [
+        Routes.expenses,
+        Routes.expenseNew,
+        Routes.expenseEdit,
+      ]) {
+        expect(resolveRedirect(const AsyncData(_withRole), location), isNull);
+      }
+    });
+
+    test('nelogat pe un formular → login', () {
+      expect(
+        resolveRedirect(const AsyncData(null), Routes.expenseNew),
+        Routes.login,
+      );
+    });
+
     test('deja pe Acasă → rămâne', () {
       expect(resolveRedirect(const AsyncData(_withRole), Routes.home), isNull);
     });

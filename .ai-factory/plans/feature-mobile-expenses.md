@@ -232,7 +232,7 @@ Fiecare commit actualizează documentația de context pentru ce adaugă (`AGENTS
 
 ### Faza 3: Navigare și ecrane
 
-- [ ] Task 6: Router și tab-uri (depinde de 5)
+- [x] Task 6: Router și tab-uri (depinde de 5)
   - `mobile/lib/router.dart`: `ShellRoute` → `StatefulShellRoute.indexedStack` cu două ramuri: `/home` și
     `/expenses` (fiecare tab își păstrează starea); rute pe tot ecranul (peste bara de tab-uri, cu
     `parentNavigatorKey` = navigatorul rădăcină): `/expenses/new` și `/expenses/edit` (cheltuiala vine prin
@@ -244,7 +244,7 @@ Fiecare commit actualizează documentația de context pentru ce adaugă (`AGENTS
     rămâne „În curând”.
   - Logging: FINE la schimbarea tab-ului; redirect-urile sunt deja logate.
 
-- [ ] Task 7: Ecranul listei (depinde de 6)
+- [x] Task 7: Ecranul listei (depinde de 6)
   - `mobile/lib/features/expenses/presentation/expenses_screen.dart`:
     - antet cu luna („decembrie 2026”) și butoane ‹ / ›;
     - card cu totalul lunii (`formatAmount`) și numărul (`formatExpenseCount`);
@@ -256,7 +256,7 @@ Fiecare commit actualizează documentația de context pentru ce adaugă (`AGENTS
     - buton flotant „+” → `/expenses/new`; apăsarea pe un rând → `/expenses/edit`.
   - Logging: FINE la afișare (luna, numărul de rânduri), la reîncărcare manuală.
 
-- [ ] Task 8: Formularul de adăugare / editare și ștergerea (depinde de 7)
+- [x] Task 8: Formularul de adăugare / editare și ștergerea (depinde de 7)
   - `mobile/lib/features/expenses/presentation/expense_form_screen.dart` (titlu „Adaugă cheltuială” /
     „Editează cheltuiala”):
     - câmpuri, în ordinea web-ului: Data (selector de dată în română, implicit azi), Categorie, Subcategorie
@@ -277,7 +277,7 @@ Fiecare commit actualizează documentația de context pentru ce adaugă (`AGENTS
 
 ### Faza 4: Teste, verificare și documentație
 
-- [ ] Task 9: Teste Flutter (depinde de 1–8)
+- [x] Task 9: Teste Flutter (depinde de 1–8)
   - `test/money_test.dart` (formatare cu mii și zecimale, sume negative, `parseAmountInput` valid / invalid,
     `toInputAmount`), `test/months_test.dart` (interval lună, februarie în an bisect, shift peste an,
     „decembrie 2026”, antet de zi), `test/expense_test.dart` (`fromJson`, `hasOpenDebts`, `ExpenseInput.toJson`),
@@ -286,7 +286,7 @@ Fiecare commit actualizează documentația de context pentru ce adaugă (`AGENTS
     `test/api_client_auth_test.dart` (403 pe `expenses/` → `handleAuthError`; 403 pe `auth/me/` → nu).
   - Verificare: `flutter test`, `flutter analyze`, `dart format --set-exit-if-changed lib test`.
 
-- [ ] Task 10: Verificare manuală pe emulator și documentația finală (depinde de 9)
+- [x] Task 10: Verificare manuală pe emulator și documentația finală (depinde de 9)
   - Pe emulator, cu Django local: listă pe luna curentă și pe alte luni, total și număr corecte (comparate cu
     web-ul); adăugare (inclusiv validări), editare, ștergere — schimbările apar și pe web; editarea unei
     cheltuieli cu datorii deschise la o sumă prea mică → bandă de eroare; Django oprit → „Reîncearcă”;

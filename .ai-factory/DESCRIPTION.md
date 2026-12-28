@@ -72,7 +72,7 @@ Planul de implementare este în `.ai-factory/ROADMAP.md`.
 - **Publicare:** GitHub Actions — la fiecare push pe `main`, migrări pe Neon și deploy cu Vercel CLI
 - **Frontend:** React + TypeScript, Vite, React Router (aplicație separată în `frontend/`, consumă API-ul)
 - **Mobil:** Flutter (Dart), doar Android, în `mobile/` — Riverpod (stare), go_router (navigare), dio (HTTP),
-  flutter_secure_storage (token), fontul Manrope; distribuită privat ca APK; deocamdată felia 0: login pe token, ecranul „finalizează pe site” pentru contul fără gospodărie, un ecran Acasă minim și bara de tab-uri (restul tab-urilor „În curând”)
+  flutter_secure_storage (token), url_launcher (linkul bonului în browser), fontul Manrope; distribuită privat ca APK; deocamdată: login pe token, ecranul „finalizează pe site” pentru contul fără gospodărie, un ecran Acasă minim și cheltuielile (lista lunii cu total, adăugare, editare, ștergere — fără datorii, template-uri și filtre); tab-urile Venituri și Mai mult sunt „În curând”
 - **Autentificare:** sesiune Django (cookie `sessionid` + CSRF) pentru web; token DRF
   (`rest_framework.authtoken`, endpoint-urile `auth/token/login/` și `auth/token/logout/`) pentru
   clientul mobil; model de utilizator propriu cu rol

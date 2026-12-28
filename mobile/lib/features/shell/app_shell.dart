@@ -1,18 +1,34 @@
+import 'package:go_router/go_router.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 
-class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.child});
+final _log = Logger('AppShell');
 
-  final Widget child;
+/// Bara de tab-uri de jos. Tab-urile active corespund ramurilor din router
+/// (0 = Acasă, 1 = Cheltuieli); Venituri și Mai mult sunt încă „În curând”.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  void _selectTab(int index) {
+    _log.fine('Tab ales: $index');
+    // Apăsarea pe tab-ul deja activ îl readuce la ecranul lui de pornire.
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: child,
+      body: navigationShell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: 0,
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: _selectTab,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
@@ -20,9 +36,9 @@ class AppShell extends StatelessWidget {
             label: 'Acasă',
           ),
           NavigationDestination(
-            icon: _ComingSoon(icon: Icons.receipt_long_outlined),
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
             label: 'Cheltuieli',
-            enabled: false,
           ),
           NavigationDestination(
             icon: _ComingSoon(icon: Icons.payments_outlined),

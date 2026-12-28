@@ -8,17 +8,16 @@ import 'features/auth/data/user.dart';
 import 'features/auth/presentation/finish_on_web_screen.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/splash_screen.dart';
+import 'features/expenses/data/expense.dart';
+import 'features/expenses/presentation/expense_form_screen.dart';
+import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/shell/app_shell.dart';
+import 'routes.dart';
+
+export 'routes.dart';
 
 final _log = Logger('Router');
-
-abstract final class Routes {
-  static const splash = '/splash';
-  static const login = '/login';
-  static const finishOnWeb = '/finish-on-web';
-  static const home = '/home';
-}
 
 const _entryRoutes = {Routes.splash, Routes.login, Routes.finishOnWeb};
 
@@ -71,14 +70,46 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.finishOnWeb,
         builder: (context, state) => const FinishOnWebScreen(),
       ),
-      ShellRoute(
-        builder: (context, state, child) => AppShell(child: child),
-        routes: [
-          GoRoute(
-            path: Routes.home,
-            builder: (context, state) => const HomeScreen(),
+      // Fiecare ramură e un tab cu propriul istoric; `indexedStack` păstrează tab-urile
+      // construite, deci lista de cheltuieli nu se pierde când treci pe Acasă și înapoi.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.expenses,
+                builder: (context, state) => const ExpensesScreen(),
+              ),
+            ],
           ),
         ],
+      ),
+      GoRoute(
+        path: Routes.expenseNew,
+        builder: (context, state) => const ExpenseFormScreen(),
+      ),
+      GoRoute(
+        path: Routes.expenseEdit,
+        // Fără cheltuială (ex. după hot restart, `extra` se pierde) → înapoi la listă.
+        redirect: (context, state) {
+          if (state.extra is Expense) return null;
+          _log.fine(
+            '${Routes.expenseEdit} fără cheltuială → ${Routes.expenses}',
+          );
+          return Routes.expenses;
+        },
+        builder: (context, state) =>
+            ExpenseFormScreen(expense: state.extra! as Expense),
       ),
     ],
   );
