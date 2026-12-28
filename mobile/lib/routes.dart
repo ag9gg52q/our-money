@@ -5,6 +5,7 @@ abstract final class Routes {
   static const finishOnWeb = '/finish-on-web';
   static const home = '/home';
   static const expenses = '/expenses';
+  static const incomes = '/incomes';
 
   /// Formularele se deschid peste bara de tab-uri (sunt în afara shell-ului), cu `push`,
   /// ca „Înapoi” să ducă la tab-ul de unde ai pornit (Acasă sau Cheltuieli).
@@ -12,4 +13,9 @@ abstract final class Routes {
 
   /// Cheltuiala de editat vine prin `extra` (API-ul nu are `GET expenses/<id>/`).
   static const expenseEdit = '/expense/edit';
+
+  static const incomeNew = '/income/new';
+
+  /// Venitul de editat vine prin `extra` (API-ul nu are `GET incomes/<id>/`).
+  static const incomeEdit = '/income/edit';
 }

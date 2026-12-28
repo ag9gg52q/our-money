@@ -64,12 +64,16 @@ class HomeScreen extends ConsumerWidget {
             },
           ),
           const SizedBox(height: 12),
-          const _QuickAction(
+          _QuickAction(
             icon: Icons.south_west,
             title: 'Adaugă venit',
             description: 'Salariu, bonus sau alte intrări de bani.',
             color: AppColors.info,
             background: AppColors.infoSoft,
+            onTap: () {
+              _log.fine('Acasă → adaugă venit');
+              context.push(Routes.incomeNew);
+            },
           ),
           const SizedBox(height: 32),
           OutlinedButton.icon(

@@ -143,7 +143,7 @@ our-money/
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
-├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă minimă, cheltuieli
+├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă minimă, cheltuieli, venituri
 │   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,
 │   │                         #   logging, intl, flutter_localizations, material_ui, url_launcher) + fontul Manrope
 │   ├── analysis_options.yaml # Reguli de lint (flutter_lints)
@@ -151,7 +151,7 @@ our-money/
 │   │   ├── main.dart         # Punctul de intrare: logging, ProviderScope, OurMoneyApp
 │   │   ├── app.dart          # MaterialApp.router (tema, limba română)
 │   │   ├── routes.dart       # Adresele ecranelor (Routes)
-│   │   ├── router.dart       # Rutele (login, tab-urile Acasă / Cheltuieli, formularele) și redirect-ul după starea de autentificare
+│   │   ├── router.dart       # Rutele (login, tab-urile Acasă / Cheltuieli / Venituri, formularele) și redirect-ul după starea de autentificare
 │   │   ├── core/             # Comun: config.dart (adresa API), logging.dart, theme.dart (culori, font);
 │   │   │                     #   api/ (clientul dio cu token, ApiException, sendRequest), storage/ (token-ul securizat),
 │   │   │                     #   format/ (sume ca text, luni și date în română), open_link.dart (link în browser),
@@ -162,6 +162,7 @@ our-money/
 │   │       ├── expenses/     # data/ (Expense, ExpensesApi) + application/ (luna aleasă, lista pe lună, salvare / ștergere)
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
 │   │       ├── incomes/      # data/ (Income, IncomesApi) + application/ (lista pe lună, salvare / ștergere)
+│   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
 │   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, surse de venit, membrii gospodăriei
 │   │       ├── home/         # presentation/ — ecranul Acasă și formatarea lui (data, textul admin / user)
 │   │       └── shell/        # AppShell — bara de tab-uri de jos

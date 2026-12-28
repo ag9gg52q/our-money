@@ -205,7 +205,7 @@ Fiecare commit actualizează documentația de context (`AGENTS.md`, `.ai-factory
 
 ### Faza 3: Navigare și ecrane
 
-- [ ] Task 5: Router, tab și Acasă (depinde de 4)
+- [x] Task 5: Router, tab și Acasă (depinde de 4)
   - `routes.dart`: `incomes = '/incomes'`, `incomeNew = '/income/new'`, `incomeEdit = '/income/edit'` (venitul prin
     `extra`; lipsă → `/incomes`).
   - `router.dart`: a treia ramură în `StatefulShellRoute.indexedStack` (`/incomes`); rutele formularului peste tab-uri.
@@ -213,14 +213,14 @@ Fiecare commit actualizează documentația de context (`AGENTS.md`, `.ai-factory
   - `home_screen.dart`: cardul „Adaugă venit” activ → `/income/new`.
   - Logging: FINE la schimbarea tab-ului / deschiderea formularului (existent).
 
-- [ ] Task 6: Ecranul listei de venituri (depinde de 5)
+- [x] Task 6: Ecranul listei de venituri (depinde de 5)
   - `mobile/lib/features/incomes/presentation/incomes_screen.dart`: `MonthHeader`, `TotalCard` („Total venituri”,
     `formatIncomeCount`), rânduri grupate pe zile (sursa de venit, persoana, nota pe max. 2 rânduri, suma),
     `RefreshIndicator`, stări încărcare / eroare / gol („Niciun venit în luna aceasta.” + „Adaugă venit”), buton „+”;
     apăsarea pe rând → `/income/edit`.
   - Logging: FINE la afișare (luna, numărul), reîncărcare manuală, deschiderea unui venit.
 
-- [ ] Task 7: Formularul de venit și ștergerea (depinde de 6)
+- [x] Task 7: Formularul de venit și ștergerea (depinde de 6)
   - `mobile/lib/features/incomes/presentation/income_form_screen.dart` („Adaugă venit” / „Editează venitul”): Data
     (implicit azi), Sursă de venit (active + valoarea curentă), Persoană (implicit userul, dacă e membru), Notă
     (opțional), Sumă (lei); validare locală cu mesajele backend-ului; erorile serverului sub câmpuri sau în bandă;
@@ -230,7 +230,7 @@ Fiecare commit actualizează documentația de context (`AGENTS.md`, `.ai-factory
 
 ### Faza 4: Teste, verificare și documentație
 
-- [ ] Task 8: Teste Flutter (depinde de 1–7)
+- [x] Task 8: Teste Flutter (depinde de 1–7)
   - Actualizate pentru redenumiri: `expenses_providers_test`, `expenses_screens_test`, `expense_form_logic_test` (sau
     mutat în `validators_test`).
   - Noi: `income_test.dart` (`fromJson`, `toJson`), `incomes_providers_test.dart` (API fals: lista pe lună, salvarea
@@ -239,7 +239,7 @@ Fiecare commit actualizează documentația de context (`AGENTS.md`, `.ai-factory
     `money_test.dart` (+ `formatIncomeCount`), `redirect_test.dart` (rutele noi).
   - Verificare: `flutter test`, `flutter analyze`, `dart format --set-exit-if-changed lib test`.
 
-- [ ] Task 9: Verificare manuală pe emulator și documentația finală (depinde de 8)
+- [x] Task 9: Verificare manuală pe emulator și documentația finală (depinde de 8)
   - Pe emulator, cu Django local: lista de venituri pe luna curentă și pe alte luni (total comparat cu web-ul);
     luna schimbată în Venituri se vede și în Cheltuieli (și invers); adăugare (validări), editare, ștergere — vizibile și
     pe web; cardul „Adaugă venit” de pe Acasă; Django oprit → „Reîncearcă”; cheltuielile funcționează ca înainte.

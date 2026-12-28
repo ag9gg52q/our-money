@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-28 (felia 2, partea 1) — aplicația mobilă: luna aleasă devine comună
+> Ultima actualizare: 2026-12-28 (felia 2, partea 2) — aplicația mobilă: tab-ul Venituri (listă pe lună cu
+> total, grupată pe zile), formularul de venit cu ștergere, cardul „Adaugă venit” de pe Acasă activ.
+> Anterior (2026-12-28, felia 2, partea 1) — aplicația mobilă: luna aleasă devine comună
 > (`core/state`), piese de UI și validatori comuni (`core/widgets`, `core/forms`) folosite de cheltuieli,
 > datele și starea veniturilor (modele, API, provider-e) și sursele de venit în lookups.
 > Anterior (2026-12-28, felia 1, partea 2) — aplicația mobilă: tab-ul Cheltuieli (listă pe lună cu
@@ -45,9 +47,10 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
   Status și 404.
 - **Mobil** (`mobile/`): aplicație Flutter (Dart), doar Android, cu UI propriu (nu o copie a web-ului,
   fără setările de sistem). Are deocamdată: login, ecranul „finalizează pe site” pentru contul fără
-  gospodărie, un ecran Acasă minim (data, salutul, gospodăria, „Adaugă cheltuială”, „Ieși”) și tab-ul
-  Cheltuieli (lista lunii cu total, grupată pe zile; adăugare, editare, ștergere — fără datorii, template-uri
-  sau filtre), într-o bară de tab-uri jos (Acasă și Cheltuieli active; Venituri, Mai mult — „În curând”).
+  gospodărie, un ecran Acasă minim (data, salutul, gospodăria, „Adaugă cheltuială”, „Adaugă venit”, „Ieși”) și
+  tab-urile Cheltuieli și Venituri (lista lunii cu total, grupată pe zile; adăugare, editare, ștergere — fără
+  datorii, economii, template-uri sau filtre), într-o bară de tab-uri jos (Acasă, Cheltuieli, Venituri active;
+  Mai mult — „În curând”). Luna aleasă e comună celor două tab-uri.
   Sumele rămân text în formatul API-ului (fără `double`). Navigarea e
   centralizată în `router.dart`: funcția pură `resolveRedirect()` alege ecranul din starea de autentificare
   (se verifică / eroare → splash; nelogat → login; fără rol → „finalizează pe site”; cu rol → Acasă), iar
@@ -493,10 +496,11 @@ our-money/
 │   │   ├── main.dart              # Pornirea: setupLogging(), log cu adresa API, ProviderScope → OurMoneyApp
 │   │   ├── app.dart               # MaterialApp.router: tema, limba română, routerConfig din routerProvider
 │   │   ├── routes.dart            # Routes: adresele ecranelor (/splash, /login, /finish-on-web, /home, /expenses,
-│   │   │                          #   /expense/new, /expense/edit) — importat de ecrane fără tot router-ul
+│   │   │                          #   /expense/new, /expense/edit, /incomes, /income/new, /income/edit) — importat
+│   │   │                          #   de ecrane fără tot router-ul
 │   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web; StatefulShellRoute.indexedStack
-│   │   │                          #   cu AppShell și ramurile /home și /expenses (fiecare tab își păstrează starea);
-│   │   │                          #   formularele /expense/new și /expense/edit (cheltuiala prin `extra`, altfel → /expenses)
+│   │   │                          #   cu AppShell și ramurile /home, /expenses, /incomes (fiecare tab își păstrează
+│   │   │                          #   starea); formularele /expense/… și /income/… (elementul prin `extra`, altfel → lista)
 │   │   │                          #   peste tab-uri; resolveRedirect() — funcție pură, testată; refreshListenable
 │   │   │                          #   legat de authControllerProvider; log FINE pentru fiecare redirect
 │   │   ├── core/
@@ -573,9 +577,15 @@ our-money/
 │   │       │   ├── data/
 │   │       │   │   ├── income.dart        # Income (suma ca text), IncomeList (total, count), IncomeInput
 │   │       │   │   └── incomes_api.dart   # IncomesApi: fetchMonth(YearMonth), create, update (PATCH), delete
-│   │       │   └── application/
-│   │       │       └── incomes_providers.dart # monthIncomesProvider (family pe lună, autoDispose, fără retry),
-│   │       │                                  #   IncomeActions.save / delete (invalidează și selectează luna comună)
+│   │       │   ├── application/
+│   │       │   │   └── incomes_providers.dart # monthIncomesProvider (family pe lună, autoDispose, fără retry),
+│   │       │   │                              #   IncomeActions.save / delete (invalidează și selectează luna comună)
+│   │       │   └── presentation/
+│   │       │       ├── incomes_screen.dart    # tab-ul Venituri: MonthHeader, TotalCard, rânduri pe zile (sursa,
+│   │       │       │                          #   persoana, nota, suma cu „+” verde), reîncărcare, stări, buton „+”
+│   │       │       ├── income_form_screen.dart # adăugare / editare: dată, sursă (active + curenta), persoană
+│   │       │       │                          #   (implicit userul), notă, sumă; ștergere cu confirmarea web-ului
+│   │       │       └── income_form_logic.dart # incomeFormFields
 │   │       ├── lookups/
 │   │       │   ├── data/                  # lookups.dart (Category, Subcategory, IncomeSource, Member) + lookups_api.dart
 │   │       │   │                          #   (categories/, categories/<id>/subcategories/, income-sources/,
@@ -584,16 +594,16 @@ our-money/
 │   │       │                              #   incomeSourcesProvider, membersProvider
 │   │       ├── home/
 │   │       │   └── presentation/
-│   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, „Adaugă cheltuială” (activ),
-│   │       │       │                        #   „Adaugă venit” („În curând”), „Ieși”
+│   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, „Adaugă cheltuială” și
+│   │       │       │                        #   „Adaugă venit” (deschid formularele), „Ieși”
 │   │       │       └── home_format.dart     # formatHomeDate() („miercuri, 23 decembrie”), homeIntro() (admin / user)
 │   │       └── shell/
 │   │           └── app_shell.dart           # Scaffold cu NavigationBar legat de StatefulNavigationShell: Acasă și
-│   │                                        #   Cheltuieli active (goBranch), Venituri și Mai mult „În curând”
+│   │                                        #   Cheltuieli, Venituri active (goBranch), Mai mult „În curând”
 │   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format,
 │   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals),
 │   │                              #   validators, expenses_screens (teste de widget: listă, formular, ștergere),
-│   │                              #   income, incomes_providers (luna comună)
+│   │                              #   income, incomes_providers (luna comună), incomes_screens (teste de widget)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

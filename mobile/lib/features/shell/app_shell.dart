@@ -7,7 +7,7 @@ import '../../core/theme.dart';
 final _log = Logger('AppShell');
 
 /// Bara de tab-uri de jos. Tab-urile active corespund ramurilor din router
-/// (0 = Acasă, 1 = Cheltuieli); Venituri și Mai mult sunt încă „În curând”.
+/// (0 = Acasă, 1 = Cheltuieli, 2 = Venituri); Mai mult e încă „În curând”.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -41,9 +41,9 @@ class AppShell extends StatelessWidget {
             label: 'Cheltuieli',
           ),
           NavigationDestination(
-            icon: _ComingSoon(icon: Icons.payments_outlined),
+            icon: Icon(Icons.payments_outlined),
+            selectedIcon: Icon(Icons.payments),
             label: 'Venituri',
-            enabled: false,
           ),
           NavigationDestination(
             icon: _ComingSoon(icon: Icons.more_horiz),

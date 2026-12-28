@@ -12,6 +12,9 @@ import 'features/expenses/data/expense.dart';
 import 'features/expenses/presentation/expense_form_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/home/presentation/home_screen.dart';
+import 'features/incomes/data/income.dart';
+import 'features/incomes/presentation/income_form_screen.dart';
+import 'features/incomes/presentation/incomes_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'routes.dart';
 
@@ -92,6 +95,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.incomes,
+                builder: (context, state) => const IncomesScreen(),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
@@ -110,6 +121,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         builder: (context, state) =>
             ExpenseFormScreen(expense: state.extra! as Expense),
+      ),
+      GoRoute(
+        path: Routes.incomeNew,
+        builder: (context, state) => const IncomeFormScreen(),
+      ),
+      GoRoute(
+        path: Routes.incomeEdit,
+        redirect: (context, state) {
+          if (state.extra is Income) return null;
+          _log.fine('${Routes.incomeEdit} fără venit → ${Routes.incomes}');
+          return Routes.incomes;
+        },
+        builder: (context, state) =>
+            IncomeFormScreen(income: state.extra! as Income),
       ),
     ],
   );

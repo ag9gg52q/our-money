@@ -83,11 +83,14 @@ void main() {
       }
     });
 
-    test('pe Cheltuieli și pe formulare → rămâne', () {
+    test('pe Cheltuieli, Venituri și formulare → rămâne', () {
       for (final location in [
         Routes.expenses,
         Routes.expenseNew,
         Routes.expenseEdit,
+        Routes.incomes,
+        Routes.incomeNew,
+        Routes.incomeEdit,
       ]) {
         expect(resolveRedirect(const AsyncData(_withRole), location), isNull);
       }
