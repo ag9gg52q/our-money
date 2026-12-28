@@ -165,6 +165,7 @@ our-money/
 │   │       │                 #   + presentation/ (ecranul „Datorii deschise”, foaia de întoarcere)
 │   │       ├── incomes/      # data/ (Income, IncomesApi) + application/ (lista pe lună, salvare / ștergere)
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
+│   │       ├── savings/      # data/ (SavingsEntry, SavingsApi) + application/ (soldul și operațiunile; doar admin)
 │   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, surse de venit, membrii gospodăriei
 │   │       ├── home/         # presentation/ — ecranul Acasă și formatarea lui (data, textul admin / user)
 │   │       └── shell/        # AppShell — bara de tab-uri de jos

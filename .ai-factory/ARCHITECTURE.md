@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-28 (felia 3, partea 2) — aplicația mobilă: ecranul „Datorii deschise” (din tab-ul
+> Ultima actualizare: 2026-12-28 (felia 4, partea 1) — aplicația mobilă: datele și starea economiilor
+> (SavingsEntry cu sumă cu semn, SavingsOverview, SavingsApi, SavingsActions).
+> Anterior (2026-12-28, felia 3, partea 2) — aplicația mobilă: ecranul „Datorii deschise” (din tab-ul
 > Cheltuieli, cu numărul lor), întoarcerea (foaie de jos) și anularea, datoriile în formularul cheltuielii.
 > Anterior (2026-12-28, felia 3, partea 1) — aplicația mobilă: datele și starea datoriilor (ExpenseDebt,
 > OpenDebt, DebtsApi, întoarcere / anulare), ApiException păstrează corpul răspunsului, parseDebtErrors pentru
@@ -619,6 +621,15 @@ our-money/
 │   │       │   │                          #   households/current/ → membri)
 │   │       │   └── application/           # lookups_providers.dart: categoriesProvider, subcategoriesProvider,
 │   │       │                              #   incomeSourcesProvider, membersProvider
+│   │       ├── savings/                   # Economiile (doar admin)
+│   │       │   ├── data/
+│   │       │   │   ├── savings_entry.dart # SavingsEntry (sumă cu semn: > 0 depunere, < 0 retragere; kind, absoluteAmount),
+│   │       │   │   │                      #   SavingsOverview (operațiuni, sold, depuneri, retrageri), SavingsKind,
+│   │       │   │   │                      #   signedAmount() (semnul din tip, pe text), SavingsEntryInput
+│   │       │   │   └── savings_api.dart   # SavingsApi: fetch (savings/), create, update (PATCH), delete
+│   │       │   └── application/
+│   │       │       └── savings_providers.dart # savingsProvider (autoDispose, fără retry), SavingsActions.save / delete
+│   │       │                                  #   (reîncarcă doar economiile)
 │   │       ├── home/
 │   │       │   └── presentation/
 │   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, „Adaugă cheltuială” și
@@ -631,7 +642,8 @@ our-money/
 │   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals),
 │   │                              #   validators, expenses_screens (teste de widget: listă, formular, ștergere),
 │   │                              #   income, incomes_providers (luna comună), incomes_screens (teste de widget),
-│   │                              #   open_debt, debt_errors, debts_providers, open_debts_screen (widget)
+│   │                              #   open_debt, debt_errors, debts_providers, open_debts_screen (widget),
+│   │                              #   savings_entry, savings_providers
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter
