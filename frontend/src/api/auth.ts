@@ -38,6 +38,19 @@ export function logout(): Promise<void> {
   return apiFetch<void>('/api/v1/auth/logout/', { method: 'POST' })
 }
 
+export type PasswordChange = {
+  current_password: string
+  new_password: string
+}
+
+// Pe web sesiunea curentă rămâne validă; token-ul aplicației mobile e șters de server.
+export function changePassword(data: PasswordChange): Promise<void> {
+  return apiFetch<void>('/api/v1/auth/password/', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
 export async function fetchCurrentUser(): Promise<User | null> {
   try {
     return await apiFetch<User>('/api/v1/auth/me/')

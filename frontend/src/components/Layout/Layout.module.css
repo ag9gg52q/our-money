@@ -76,6 +76,21 @@
   font-weight: 800;
 }
 
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.account:hover,
+.account:global(.active) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .username {
   color: #ffffff;
   font-size: 14px;

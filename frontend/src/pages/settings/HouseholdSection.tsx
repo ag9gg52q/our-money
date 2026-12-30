@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 
 import {
   type HouseholdDetails,
@@ -7,6 +8,7 @@ import {
 } from '../../api/households'
 import { useAuth } from '../../auth/useAuth'
 import Button from '../../components/Button/Button'
+import LeaveHouseholdModal from '../../households/LeaveHouseholdModal'
 import MakeAdminModal from '../../households/MakeAdminModal'
 import RenameHouseholdModal from '../../households/RenameHouseholdModal'
 import styles from './CategoriesSection.module.css'
@@ -33,6 +35,8 @@ function sortMembers(members: HouseholdMember[]) {
 
 export default function HouseholdSection() {
   const { refreshUser } = useAuth()
+  const navigate = useNavigate()
+  const [isLeaving, setIsLeaving] = useState(false)
   const [household, setHousehold] = useState<HouseholdDetails | null>(null)
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [copied, setCopied] = useState(false)
@@ -82,6 +86,13 @@ export default function HouseholdSection() {
         : prev,
     )
     setPromoting(null)
+  }
+
+  async function handleLeft() {
+    setIsLeaving(false)
+    // Fără gospodărie userul nu mai are rol: pagina de start îi oferă crearea / alăturarea.
+    await refreshUser()
+    navigate('/start', { replace: true })
   }
 
   return (
@@ -186,6 +197,18 @@ export default function HouseholdSection() {
               </table>
             </div>
           </div>
+
+          <div
+            className={`${householdStyles.block} ${householdStyles.blockRow}`}
+          >
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => setIsLeaving(true)}
+            >
+              Ieși din gospodărie
+            </Button>
+          </div>
         </>
       )}
 
@@ -194,6 +217,14 @@ export default function HouseholdSection() {
           household={household}
           onClose={() => setIsRenaming(false)}
           onSaved={handleRenamed}
+        />
+      )}
+
+      {household && isLeaving && (
+        <LeaveHouseholdModal
+          householdName={household.name}
+          onClose={() => setIsLeaving(false)}
+          onLeft={handleLeft}
         />
       )}
 

@@ -50,7 +50,7 @@ void main() {
     expect(find.textContaining('îi datorează lui ana'), findsOneWidget);
     expect(find.text('20 dec. 2026 · Lidl · din 200,00 lei'), findsOneWidget);
     expect(find.text('50,00 lei'), findsOneWidget);
-    expect(find.text('Întoarsă'), findsOneWidget);
+    expect(find.text('Întoarce'), findsOneWidget);
     expect(find.byTooltip('Anulează datoria'), findsOneWidget);
   });
 
@@ -67,7 +67,7 @@ void main() {
     await tester.pumpWidget(_app([_debt()]));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Întoarsă'));
+    await tester.tap(find.text('Întoarce'));
     await tester.pumpAndSettle();
     expect(find.text('Datorie întoarsă'), findsOneWidget);
     expect(find.text('50,00'), findsOneWidget);

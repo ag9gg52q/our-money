@@ -52,7 +52,33 @@ export default function OpenDebtsModal({
   }
 
   return (
-    <Modal title="Datorii deschise" size="wide" onClose={onClose}>
+    <Modal
+      title="Datorii deschise"
+      size="wide"
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Închide"
+          title="Închide"
+          onClick={onClose}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      }
+    >
       <div className={styles.content}>
         {loadState === 'loading' && (
           <p className={styles.message}>Se încarcă...</p>
@@ -93,7 +119,7 @@ export default function OpenDebtsModal({
                     className={styles.settleButton}
                     onClick={() => setSettling(debt)}
                   >
-                    Întoarsă
+                    Întoarce
                   </Button>
                   <button
                     type="button"
@@ -119,11 +145,6 @@ export default function OpenDebtsModal({
               ))}
             </ul>
           ))}
-        <div className={styles.actions}>
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Închide
-          </Button>
-        </div>
       </div>
 
       {settling && (

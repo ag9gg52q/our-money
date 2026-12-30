@@ -54,3 +54,8 @@ export function makeAdmin(memberId: string): Promise<HouseholdMember> {
     },
   )
 }
+
+// Userul rămâne fără gospodărie și fără rol; datele lui rămân în gospodărie.
+export function leaveHousehold(): Promise<void> {
+  return apiFetch<void>('/api/v1/households/leave/', { method: 'POST' })
+}

@@ -18,7 +18,9 @@ schimbarea parolei (web + mobil, cu revocarea token-ului mobil), ieșirea din go
     poate ieși. Datele introduse de cel care pleacă rămân în gospodărie.
   - Schimbarea parolei din aplicația mobilă: telefonul rămâne logat (serverul emite un token nou); orice alt
     dispozitiv cu token-ul vechi e delogat.
-  - Pe web: pagină „Contul meu” (`/account`), deschisă din numele / avatarul din bara de sus, pentru orice membru.
+  - Pe web: pagină „Contul meu” (`/account`), deschisă din numele / avatarul din bara de sus, pentru orice membru,
+    cu datele contului și schimbarea parolei. **Ieșirea din gospodărie pe web e în Setări sistem → Gospodărie**
+    (decizie la implementare; Setările sunt doar pentru admin, deci userul simplu iese din aplicația mobilă).
 
 ## Roadmap Linkage
 Milestone: "none"
@@ -194,7 +196,7 @@ Fiecare commit actualizează documentația de context. Înainte de commit: backe
 
 ### Faza 2: Web
 
-- [ ] Task 3: Pagina „Contul meu” (depinde de 1–2)
+- [x] Task 3: Pagina „Contul meu” (depinde de 1–2)
   - `frontend/src/api/`: `changePassword(current, new)` (în `auth.ts`), `leaveHousehold()` (în `households.ts`).
   - `frontend/src/pages/AccountPage.tsx` (+ CSS module) la `/account` (în `Layout`, pentru orice user cu rol):
     datele contului (utilizator, email, gospodăria, rolul), formularul „Schimbă parola” (parola actuală, parola

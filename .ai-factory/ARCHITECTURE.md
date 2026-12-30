@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-30 — backend: schimbarea parolei (`auth/password/`, revocă token-ul mobil; pe telefon
+> Ultima actualizare: 2026-12-30 — web: pagina „Contul meu” (`/account`, din numele din antet) cu datele contului și
+> schimbarea parolei; ieșirea din gospodărie în Setări sistem → Gospodărie (doar admin).
+> Anterior (2026-12-30) — backend: schimbarea parolei (`auth/password/`, revocă token-ul mobil; pe telefon
 > emite unul nou, pe web păstrează sesiunea curentă) și ieșirea din gospodărie (`households/leave/`).
 > Anterior (2026-12-28, felia 4, partea 2) — aplicația mobilă: ecranul Economii (doar admin, din tab-ul
 > Venituri), formularul operațiunii (Depunere / Retragere) cu ștergere, protecția rutelor pentru non-admin.
@@ -345,7 +347,7 @@ our-money/
 │       ├── main.tsx               # Punctul de intrare: fontul Manrope, index.css, <App /> în StrictMode
 │       ├── App.tsx                # AuthProvider + rutele: RedirectIfAuthenticated → /login, /signup;
 │       │                          #   RequireAuth → RequireNoRole → /start;
-│       │                          #   RequireAuth → RequireRole → Layout → /, /status, /expenses, /incomes, *;
+│       │                          #   RequireAuth → RequireRole → Layout → /, /status, /expenses, /incomes, /account, *;
 │       │                          #   în Layout, RequireRole role="admin" → /settings, cu copiii
 │       │                          #   nomenclatoare/<NOMENCLATORS>, template-uri, rapoarte (index → redirect)
 │       ├── index.css              # Variabilele de design (culori, inclusiv info/warm, rază, font) + stiluri globale
@@ -359,7 +361,7 @@ our-money/
 │       │   └── RequireNoRole.tsx  # Paznic: logat cu rol → /
 │       ├── components/
 │       │   ├── Layout/            # Antetul (logo + numele gospodăriei, meniu Acasă, Cheltuieli, Venituri + Setări sistem pentru admin,
-│       │   │                      #   rol, nume, Ieșire) + <Outlet />
+│       │   │                      #   rol + nume ca link spre /account, Ieșire) + <Outlet />
 │       │   ├── Modal/             # <dialog> nativ: se deschide la afișare; Esc / click pe fundal → onClose;
 │       │   │                      #   `actions` opțional, în dreapta titlului (header-ul face wrap pe ecran îngust);
 │       │   │                      #   focusul inițial pe elementul cu data-autofocus, dacă există;
@@ -410,7 +412,7 @@ our-money/
 │       │   ├── amount.ts          # toDisplayAmount() / toApiAmount() — suma cu virgulă în formular, cu punct în API
 │       │   ├── DebtBadge.tsx      # Eticheta „Datorie” de lângă sumă (doar cu datorii deschise); tooltip cu cine și cât
 │       │   ├── OpenDebtsModal.tsx # Popup-ul „Datorii deschise” (size="wide"): datoriile din toate lunile, cu
-│       │   │                      #   „Întoarsă” și anulare; după fiecare acțiune se reîncarcă și anunță pagina (onChanged)
+│       │   │                      #   „Întoarce” și anulare, ✕ în colțul din dreapta sus pentru închidere; după fiecare acțiune se reîncarcă și anunță pagina (onChanged)
 │       │   ├── SettleDebtModal.tsx # Confirmarea întoarcerii: suma precompletată, modificabilă (parțial → restul
 │       │   │                       #   rămâne deschis), data (azi) → settleDebt()
 │       │   ├── SortHeader.tsx     # Capul unei coloane sortabile (buton + aria-sort): desc, apoi asc
@@ -443,8 +445,15 @@ our-money/
 │       │   ├── JoinHouseholdModal.tsx   # Modalul de alăturare: cod (majuscule) → joinHousehold() → refreshUser()
 │       │   ├── RenameHouseholdModal.tsx # Redenumirea gospodăriei: nume → renameHousehold() → onSaved(gospodăria)
 │       │   ├── MakeAdminModal.tsx       # Confirmarea promovării unui membru → makeAdmin() → onSaved(membrul)
+│       │   ├── LeaveHouseholdModal.tsx  # Confirmarea ieșirii (datele rămân) → leaveHousehold(); refuzul serverului
+│       │   │                            #   (ultimul membru / singurul admin) în modal
 │       │   └── HouseholdForm.module.css # Stiluri comune formularelor și modalurilor de gospodărie
+│       ├── account/
+│       │   ├── ChangePasswordForm.tsx   # Parola actuală, nouă, confirmarea („Parolele nu coincid.” local); erorile serverului
+│       │   │                            #   sub câmpuri; mesaj de succes
+│       │   └── AccountPage.module.css   # Stilurile paginii „Contul meu”
 │       ├── pages/
+│       │   ├── AccountPage.tsx    # „Contul meu”: datele contului și „Schimbă parola”
 │       │   ├── HomePage.tsx       # Acasă: data, „Bună ziua, {username}”, acțiuni rapide (cheltuială → /expenses,
 │       │   │                      #   venit → /incomes, Setări sistem pentru admin), bloc gol pentru rapoarte
 │       │   ├── ExpensesPage.tsx   # Cheltuieli: filtrele și sortarea în URL (?month, ?category, ?person, ?sort), luna cu săgeți,
@@ -474,6 +483,7 @@ our-money/
 │       │   │   │                          #   (RenameHouseholdModal, apoi refreshUser() pentru antet), codul de
 │       │   │   │                          #   invitație + Copiază, tabelul membrilor (utilizator, rol) cu
 │       │   │   │                          #   „Fă administrator” la membrii cu rolul user (MakeAdminModal);
+│       │   │   │                          #   butonul „Ieși din gospodărie” la final, aliniat la dreapta (LeaveHouseholdModal → refreshUser() → /start);
 │       │   │   │                          #   stilurile din CategoriesSection.module.css + HouseholdSection.module.css
 │       │   │   ├── TemplatesSection.tsx   # Template-uri: comutator Cheltuieli / Venituri (fetchEntryTemplates(kind));
 │       │   │   │                          #   încărcare / eroare / listă goală; carduri (nume, câmpurile completate,
@@ -492,9 +502,10 @@ our-money/
 │       │                          #   formatMonth(), isValidMonth()
 │       └── api/
 │           ├── client.ts          # apiFetch() (JSON, CSRF, ApiError), getErrorMessage()
-│           ├── auth.ts            # csrf, signup, login, logout, fetchCurrentUser + tipul User
+│           ├── auth.ts            # csrf, signup, login, logout, changePassword(), fetchCurrentUser + tipurile User,
+│           │                      #   PasswordChange
 │           ├── households.ts      # createHousehold(), joinHousehold(), fetchCurrentHousehold(),
-│           │                      #   renameHousehold(), makeAdmin() + tipurile Household,
+│           │                      #   renameHousehold(), makeAdmin(), leaveHousehold() + tipurile Household,
 │           │                      #   HouseholdDetails, HouseholdMember
 │           ├── categories.ts      # fetchCategories(), createCategory(), updateCategory() + tipul Category
 │           ├── subcategories.ts   # fetchSubcategories(), createSubcategory(), updateSubcategory() + tipul Subcategory
@@ -616,7 +627,7 @@ our-money/
 │   │       │   │                            #   (invalidează datoriile, cheltuielile și veniturile; luna nu se schimbă)
 │   │       │   └── presentation/
 │   │       │       ├── open_debts_screen.dart # „Datorii deschise”: „X îi datorează lui Y”, dată · magazin · din suma, suma,
-│   │       │       │                          #   „Întoarsă” și ✕ (anulare cu confirmAction), reîncărcare, gol / eroare
+│   │       │       │                          #   „Întoarce” și ✕ (anulare cu confirmAction), reîncărcare, gol / eroare
 │   │       │       └── settle_debt_sheet.dart # foaia „Datorie întoarsă”: suma (implicit toată, ≤ datoria în bani
 │   │       │                                  #   întregi — validateSettleAmount), data (implicit azi), Renunță / Confirmă
 │   │       ├── incomes/

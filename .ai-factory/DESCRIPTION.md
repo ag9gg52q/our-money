@@ -14,6 +14,8 @@ Python (Django) și React + TypeScript. Aplicația pornește de la zero — isto
 Stadiul curent: fundațiile backend și frontend și autentificarea sunt gata. Utilizatorii își creează
 singuri contul (fără rol), se autentifică prin sesiune Django și sunt direcționați după rol: fără rol →
 pagina de început, cu rol → aplicația (Acasă cu acțiuni rapide). Rolurile sunt `admin` și `user`.
+Pagina „Contul meu” (din numele din antet) arată datele contului și schimbă parola (celelalte sesiuni și
+aplicația mobilă cer din nou autentificarea). Ieșirea din gospodărie e în Setări sistem → Gospodărie.
 Un user fără rol își poate crea o gospodărie (devine admin) sau se poate alătura uneia cu codul de
 invitație (devine user); adminul are Setări sistem, cu secțiunile Nomenclatoare
 (Categorii, Subcategorii, Surse de venit, Gospodărie), Template-uri și Rapoarte. Funcționează

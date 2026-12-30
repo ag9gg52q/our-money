@@ -198,7 +198,7 @@ class _DebtCard extends ConsumerWidget {
                 const SizedBox(width: 4),
                 OutlinedButton(
                   onPressed: () => _settle(context),
-                  child: const Text('Întoarsă'),
+                  child: const Text('Întoarce'),
                 ),
               ],
             ),

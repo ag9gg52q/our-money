@@ -32,10 +32,12 @@ export default function Layout() {
           )}
         </nav>
         <div className={styles.user}>
-          <span className={styles.roleBadge}>
-            {user?.role === 'admin' ? 'ADMIN' : 'USER'}
-          </span>
-          <span className={styles.username}>{user?.username}</span>
+          <NavLink to="/account" className={styles.account} title="Contul meu">
+            <span className={styles.roleBadge}>
+              {user?.role === 'admin' ? 'ADMIN' : 'USER'}
+            </span>
+            <span className={styles.username}>{user?.username}</span>
+          </NavLink>
           <button
             type="button"
             className={styles.logout}

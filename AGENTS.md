@@ -126,7 +126,7 @@ our-money/
 │   ├── package.json          # Dependențe + scripturi (dev, build, lint, format)
 │   └── src/
 │       ├── main.tsx          # Punctul de intrare
-│       ├── App.tsx           # Rutele: /login, /signup (nelogați); /start (logați fără rol); restul (cu rol), în Layout; /settings doar admin, cu sub-rute (nomenclatoare, template-uri, rapoarte)
+│       ├── App.tsx           # Rutele: /login, /signup (nelogați); /start (logați fără rol); restul (cu rol), în Layout, inclusiv /account; /settings doar admin, cu sub-rute (nomenclatoare, template-uri, rapoarte)
 │       ├── index.css         # Variabilele de design (culori, font) + stiluri globale
 │       ├── auth/             # Contextul de autentificare (user, login, logout, refreshUser) + paznicii (RequireAuth, RequireRole, RequireNoRole, RedirectIfAuthenticated)
 │       ├── components/       # Componente reutilizabile (Layout, AuthLayout, PageLoader, Avatar, Button, TextField, Select, Modal)
@@ -139,8 +139,9 @@ our-money/
 │       │                     #   eticheta „Datorie”, popup-ul „Datorii deschise” (întoarcere, anulare), capul de coloană sortabil
 │       ├── incomes/          # Modalurile venitului: adăugare / editare, confirmarea ștergerii
 │       ├── savings/          # Popup-ul Economii (sold + operațiuni, doar admin) și modalurile operațiunii
-│       ├── households/       # Modalurile gospodăriei: creare, alăturare, redenumire, promovare la admin
-│       ├── pages/            # O componentă per pagină (Home, Start, Expenses, Incomes, Settings, Login, Signup, Status, NotFound);
+│       ├── households/       # Modalurile gospodăriei: creare, alăturare, redenumire, promovare la admin, ieșire
+│       ├── account/          # Contul meu: formularul de schimbare a parolei
+│       ├── pages/            # O componentă per pagină (Home, Start, Expenses, Incomes, Account, Settings, Login, Signup, Status, NotFound);
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
