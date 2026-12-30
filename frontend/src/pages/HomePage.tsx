@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { useAuth } from '../auth/useAuth'
 import Button from '../components/Button/Button'
+import MobileAppNotice from '../components/MobileAppNotice/MobileAppNotice'
 import styles from './HomePage.module.css'
 
 type QuickAction = {
@@ -151,6 +152,8 @@ export default function HomePage() {
           </Button>
         )}
       </section>
+
+      <MobileAppNotice />
     </div>
   )
 }

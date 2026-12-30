@@ -129,7 +129,7 @@ our-money/
 │       ├── App.tsx           # Rutele: /login, /signup (nelogați); /start (logați fără rol); restul (cu rol), în Layout, inclusiv /account; /settings doar admin, cu sub-rute (nomenclatoare, template-uri, rapoarte)
 │       ├── index.css         # Variabilele de design (culori, font) + stiluri globale
 │       ├── auth/             # Contextul de autentificare (user, login, logout, refreshUser) + paznicii (RequireAuth, RequireRole, RequireNoRole, RedirectIfAuthenticated)
-│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, Logo, PageLoader, Avatar, Button, TextField, PasswordField, Select, Modal)
+│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, Logo, PageLoader, Avatar, Button, TextField, PasswordField, Select, Modal, MobileAppNotice)
 │       ├── categories/       # Modalul de adăugare / editare a unei categorii
 │       ├── subcategories/    # Modalul de adăugare / editare a unei subcategorii
 │       ├── income_sources/   # Modalul de adăugare / editare a unei surse de venit
@@ -143,7 +143,7 @@ our-money/
 │       ├── account/          # Contul meu: formularul de schimbare a parolei
 │       ├── pages/            # O componentă per pagină (Home, Start, Expenses, Incomes, Account, Settings, Login, Signup, Status, NotFound);
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
-│       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
+│       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts), linkul aplicației Android (mobileApp.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
 ├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă, cheltuieli, venituri, datorii, economii, cont
 │   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,

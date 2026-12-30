@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-30 — pregătirea APK-ului de release: INTERNET în manifestul principal, adresa API
+> Ultima actualizare: 2026-12-30 — web: anunțul aplicației Android pe Acasă (MobileAppNotice) și linkul
+> permanent din „Contul meu”, spre ultima versiune din GitHub Releases.
+> Anterior (2026-12-30) — pregătirea APK-ului de release: INTERNET în manifestul principal, adresa API
 > implicită = serverul public în release, semnarea din `android/key.properties` (în afara git-ului).
 > Anterior (2026-12-30) — logo-ul aplicației (portofel sub un acoperiș auriu, pe fundal verde): favicon
 > (SVG + PNG, apple-touch-icon) și componenta Logo în antet / la login pe web; iconul aplicației Android (legacy + adaptiv).
@@ -55,7 +57,7 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
 - **Frontend** (`frontend/`): aplicație React + TypeScript construită cu Vite: autentificare
   (Login, Signup), rute protejate și direcționare după rol (`/start` pentru conturile fără rol,
   aplicația cu antet pentru cele cu rol), crearea / alăturarea la o gospodărie (modale pe `/start`),
-  plus paginile Acasă (salut, acțiuni rapide, loc pentru rapoarte), Setări sistem (doar admin:
+  plus paginile Acasă (salut, acțiuni rapide, loc pentru rapoarte, anunțul aplicației Android), Setări sistem (doar admin:
   tab-urile Nomenclatoare / Template-uri / Rapoarte; în Nomenclatoare funcționează Categorii,
   Subcategorii, Surse de venit și Gospodărie — codul de invitație și membrii; în Template-uri,
   template-urile de cheltuială și de venit: adăugare, editare, ștergere), Cheltuieli (pentru
@@ -377,6 +379,8 @@ our-money/
 │       │   ├── PageLoader/        # „Se încarcă...” cât timp se verifică sesiunea
 │       │   ├── AuthLayout/        # Cadrul paginilor de autentificare (panou de brand cu Logo + formular)
 │       │   ├── Logo/              # Logo-ul aplicației (portofel sub acoperiș auriu, fundal verde), SVG inline cu `size`
+│       │   ├── MobileAppNotice/   # Anunțul aplicației Android (dreapta jos; pe ecran îngust, la finalul paginii): link spre
+│       │   │                      #   ultimul GitHub Release; închiderea se reține în localStorage
 │       │   ├── PasswordField/     # Câmp de parolă (aspectul TextField) cu ochiul care arată / ascunde textul
 │       │   ├── Avatar/            # Cerc cu inițiala (sau poza, prin imageUrl), culoare după nume, tooltip cu numele
 │       │   ├── Button/            # Buton primary / secondary / danger (CSS Module)
@@ -463,9 +467,10 @@ our-money/
 │       │   │                            #   sub câmpuri; mesaj de succes
 │       │   └── AccountPage.module.css   # Stilurile paginii „Contul meu”
 │       ├── pages/
-│       │   ├── AccountPage.tsx    # „Contul meu”: datele contului și „Schimbă parola”
+│       │   ├── AccountPage.tsx    # „Contul meu”: datele contului, „Schimbă parola” și linkul aplicației Android
 │       │   ├── HomePage.tsx       # Acasă: data, „Bună ziua, {username}”, acțiuni rapide (cheltuială → /expenses,
-│       │   │                      #   venit → /incomes, Setări sistem pentru admin), bloc gol pentru rapoarte
+│       │   │                      #   venit → /incomes, Setări sistem pentru admin), bloc gol pentru rapoarte,
+│       │   │                      #   anunțul MobileAppNotice
 │       │   ├── ExpensesPage.tsx   # Cheltuieli: filtrele și sortarea în URL (?month, ?category, ?person, ?sort), luna cu săgeți,
 │       │   │                      #   tabel cu lățimi fixe (avatarul persoanei, dată sortabilă, categorie / subcategorie,
 │       │   │                      #   magazin, sumă sortabilă, acțiuni) cu total și numărul cheltuielilor („5 cheltuieli”); lângă magazin, eticheta „Bon” deschide
@@ -508,6 +513,7 @@ our-money/
 │       ├── utils/
 │       │   ├── format.ts          # formatAmount() („1.234,50 lei”), formatDate() — Intl, ro-RO;
 │       │   │                      #   formatExpenseCount() („1 cheltuială”, „5 cheltuieli”, „20 de cheltuieli”)
+│       │   ├── mobileApp.ts       # MOBILE_APP_URL: linkul de descărcare a aplicației Android (ultimul GitHub Release)
 │       │   └── months.ts          # Luni ca text 'YYYY-MM': currentMonth(), today(), shiftMonth(), monthRange(),
 │       │                          #   formatMonth(), isValidMonth()
 │       └── api/
