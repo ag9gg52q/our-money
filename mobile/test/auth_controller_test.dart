@@ -24,10 +24,28 @@ class FakeTokenStorage implements TokenStorage {
 
 /// API fals: `me/` răspunde cu userul dat sau aruncă eroarea dată.
 class FakeAuthApi implements AuthApi {
-  FakeAuthApi({this.user, this.error});
+  FakeAuthApi({this.user, this.error, this.newToken});
 
   final User? user;
   final ApiException? error;
+  final String? newToken;
+
+  @override
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (currentPassword != 'veche') {
+      throw const ApiException(
+        'Parola actuală este greșită.',
+        statusCode: 400,
+        fieldErrors: {
+          'current_password': ['Parola actuală este greșită.'],
+        },
+      );
+    }
+    return newToken;
+  }
 
   @override
   Future<User> fetchMe() async {
@@ -99,4 +117,46 @@ void main() {
     );
     expect(storage.token, 'abc');
   });
+
+  test(
+    'schimbarea parolei salvează token-ul nou (telefonul rămâne logat)',
+    () async {
+      final storage = FakeTokenStorage('vechi');
+      final container = _container(
+        storage,
+        FakeAuthApi(user: _user, newToken: 'nou'),
+      );
+      await container.read(authControllerProvider.future);
+
+      await container
+          .read(authControllerProvider.notifier)
+          .changePassword(
+            currentPassword: 'veche',
+            newPassword: 'NouaParola1!',
+          );
+
+      expect(storage.token, 'nou');
+      expect(container.read(authControllerProvider).value, _user);
+    },
+  );
+
+  test(
+    'parola actuală greșită: eroarea ajunge la ecran, token-ul rămâne',
+    () async {
+      final storage = FakeTokenStorage('vechi');
+      final container = _container(
+        storage,
+        FakeAuthApi(user: _user, newToken: 'nou'),
+      );
+      await container.read(authControllerProvider.future);
+
+      await expectLater(
+        container
+            .read(authControllerProvider.notifier)
+            .changePassword(currentPassword: 'gresita', newPassword: 'x'),
+        throwsA(isA<ApiException>()),
+      );
+      expect(storage.token, 'vechi');
+    },
+  );
 }

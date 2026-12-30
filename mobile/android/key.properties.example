@@ -1,0 +1,6 @@
+# Copiază în android/key.properties (fișierul real NU intră în git) și completează.
+# storeFile = calea către keystore, în AFARA repo-ului (ex. C:/Users/<tu>/keystores/our-money.jks).
+storePassword=
+keyPassword=
+keyAlias=our-money
+storeFile=

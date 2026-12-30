@@ -7,6 +7,7 @@ import RequireAuth from './auth/RequireAuth'
 import RequireNoRole from './auth/RequireNoRole'
 import RequireRole from './auth/RequireRole'
 import Layout from './components/Layout/Layout'
+import AccountPage from './pages/AccountPage'
 import ExpensesPage from './pages/ExpensesPage'
 import IncomesPage from './pages/IncomesPage'
 import HomePage from './pages/HomePage'
@@ -51,6 +52,7 @@ export default function App() {
                 <Route path="status" element={<StatusPage />} />
                 <Route path="expenses" element={<ExpensesPage />} />
                 <Route path="incomes" element={<IncomesPage />} />
+                <Route path="account" element={<AccountPage />} />
                 <Route element={<RequireRole role="admin" />}>
                   <Route path="settings" element={<SettingsPage />}>
                     <Route

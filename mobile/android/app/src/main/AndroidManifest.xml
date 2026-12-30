@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Aplicația vorbește cu serverul: fără permisiunea asta, APK-ul de release n-ar avea internet
+         (în debug / profile o adaugă și manifestele lor). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Our Money"
         android:name="${applicationName}"
@@ -40,6 +43,15 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Deschiderea linkului bonului în browser (url_launcher, Android 11+). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="http"/>
         </intent>
     </queries>
 </manifest>

@@ -80,4 +80,21 @@ void main() {
 
     expect(error.message, 'Serverul nu răspunde. Încearcă din nou.');
   });
+
+  test('erorile pe rânduri nu devin text urât; corpul rămâne în data', () {
+    final error = ApiException.fromDio(
+      badResponse(400, {
+        'debts': [
+          {},
+          {
+            'amount': ['Acest câmp nu poate fi gol.'],
+          },
+        ],
+      }),
+    );
+
+    expect(error.fieldErrors, isEmpty);
+    expect(error.message, 'Verifică datele introduse.');
+    expect((error.data! as Map)['debts'], isA<List<dynamic>>());
+  });
 }

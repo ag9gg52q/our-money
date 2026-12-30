@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 
 import { useAuth } from '../../auth/useAuth'
 import styles from './Layout.module.css'
+import Logo from '../Logo/Logo'
 
 export default function Layout() {
   const { user, logout } = useAuth()
@@ -16,7 +17,7 @@ export default function Layout() {
     <div className={styles.layout}>
       <header className={styles.header}>
         <NavLink to="/" className={styles.brand}>
-          <span className={styles.logoMark}>OM</span>
+          <Logo size={32} />
           Our Money --
           {user?.household && <span>{user.household.name}</span>}
         </NavLink>
@@ -32,10 +33,12 @@ export default function Layout() {
           )}
         </nav>
         <div className={styles.user}>
-          <span className={styles.roleBadge}>
-            {user?.role === 'admin' ? 'ADMIN' : 'USER'}
-          </span>
-          <span className={styles.username}>{user?.username}</span>
+          <NavLink to="/account" className={styles.account} title="Contul meu">
+            <span className={styles.roleBadge}>
+              {user?.role === 'admin' ? 'ADMIN' : 'USER'}
+            </span>
+            <span className={styles.username}>{user?.username}</span>
+          </NavLink>
           <button
             type="button"
             className={styles.logout}

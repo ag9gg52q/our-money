@@ -6,6 +6,12 @@
   border-top: 1px solid var(--color-line);
 }
 
+/* Butonul „Ieși din gospodărie”, singur, aliniat la dreapta. */
+.blockRow {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
 .blockTitle {
   margin: 0;
   font-size: 15px;

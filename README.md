@@ -78,7 +78,8 @@ flutter run
 
 În terminalul cu `flutter run`: `r` = hot reload, `R` = hot restart, `q` = oprire.
 
-Implicit, aplicația vorbește cu Django local (`http://10.0.2.2:8000`). Ca să folosească serverul public:
+Implicit, în debug, aplicația vorbește cu Django local (`http://10.0.2.2:8000`); APK-ul de release folosește
+serverul public. Ca debug-ul să folosească serverul public:
 
 ```powershell
 flutter run --dart-define=API_BASE_URL=https://our--money.vercel.app
@@ -90,6 +91,15 @@ Ca să ștergi login-ul salvat din emulator (aplicația pornește din nou pe Log
 ```powershell
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" shell pm clear com.ourmoney.our_money
 ```
+
+APK-ul de release: copiază `android/key.properties.example` în `android/key.properties` (fișierul nu intră în
+git), completează calea către keystore (păstrat în afara proiectului) și parolele, apoi din `mobile/`:
+
+```powershell
+flutter build apk --release
+```
+
+Fișierul rezultat: `mobile/build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Publicare (Vercel + Neon)
 

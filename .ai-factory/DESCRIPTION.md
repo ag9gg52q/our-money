@@ -14,6 +14,8 @@ Python (Django) și React + TypeScript. Aplicația pornește de la zero — isto
 Stadiul curent: fundațiile backend și frontend și autentificarea sunt gata. Utilizatorii își creează
 singuri contul (fără rol), se autentifică prin sesiune Django și sunt direcționați după rol: fără rol →
 pagina de început, cu rol → aplicația (Acasă cu acțiuni rapide). Rolurile sunt `admin` și `user`.
+Pagina „Contul meu” (din numele din antet) arată datele contului și schimbă parola (celelalte sesiuni și
+aplicația mobilă cer din nou autentificarea). Ieșirea din gospodărie e în Setări sistem → Gospodărie.
 Un user fără rol își poate crea o gospodărie (devine admin) sau se poate alătura uneia cu codul de
 invitație (devine user); adminul are Setări sistem, cu secțiunile Nomenclatoare
 (Categorii, Subcategorii, Surse de venit, Gospodărie), Template-uri și Rapoarte. Funcționează
@@ -46,7 +48,8 @@ Planul de implementare este în `.ai-factory/ROADMAP.md`.
 - **Conturi și roluri** — înregistrare, autentificare; rolurile `admin` (gestionează setările de
   sistem) și `user` (cheltuieli și venituri).
 - **Gospodării** — un user creează o gospodărie (devine admin) sau se alătură uneia cu un cod de
-  invitație (devine user); fiecare user face parte din cel mult o gospodărie.
+  invitație (devine user); fiecare user face parte din cel mult o gospodărie. Un membru poate ieși din
+  gospodărie (datele lui rămân în ea), cu excepția ultimului membru și a singurului administrator.
 - **Cheltuieli** — dată, persoană, categorie, subcategorie, sumă, magazin, notă, link la bon (opțional); listă cu filtre.
   Datorii: o parte dintr-o cheltuială poate fi datorată de un membru sau de cineva din afară; la întoarcere
   cheltuiala inițială rămâne neschimbată: plătitorul primește un venit din sursa „Datorie” (creată
@@ -72,10 +75,11 @@ Planul de implementare este în `.ai-factory/ROADMAP.md`.
 - **Publicare:** GitHub Actions — la fiecare push pe `main`, migrări pe Neon și deploy cu Vercel CLI
 - **Frontend:** React + TypeScript, Vite, React Router (aplicație separată în `frontend/`, consumă API-ul)
 - **Mobil:** Flutter (Dart), doar Android, în `mobile/` — Riverpod (stare), go_router (navigare), dio (HTTP),
-  flutter_secure_storage (token), fontul Manrope; distribuită privat ca APK; deocamdată felia 0: login pe token, ecranul „finalizează pe site” pentru contul fără gospodărie, un ecran Acasă minim și bara de tab-uri (restul tab-urilor „În curând”)
+  flutter_secure_storage (token), url_launcher (linkul bonului în browser), fontul Manrope; distribuită privat ca APK; deocamdată: login pe token, ecranul „finalizează pe site” pentru contul fără gospodărie, un ecran Acasă minim, cheltuielile și veniturile (lista lunii comune cu total, adăugare, editare, ștergere), datoriile (în formularul cheltuielii; lista celor deschise cu întoarcere și anulare), economiile (doar admin: sold, operațiuni, adăugare, editare, ștergere) și tab-ul Mai mult (contul, schimbarea parolei, ieșirea din gospodărie, ieșirea din cont) — fără template-uri și filtre
 - **Autentificare:** sesiune Django (cookie `sessionid` + CSRF) pentru web; token DRF
   (`rest_framework.authtoken`, endpoint-urile `auth/token/login/` și `auth/token/logout/`) pentru
-  clientul mobil; model de utilizator propriu cu rol
+  clientul mobil; model de utilizator propriu cu rol; schimbarea parolei (`auth/password/`) revocă token-ul
+  mobil (telefon pierdut)
 - **Calitate cod:** Ruff (backend), ESLint + Prettier (frontend)
 - **Teste:** pytest + pytest-django
 - **Integrări:** import CSV extrase bancare; sursă de cursuri valutare (de stabilit)

@@ -60,3 +60,20 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError('Nume de utilizator sau parolă greșită.')
         attrs['user'] = user
         return attrs
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(trim_whitespace=False)
+    new_password = serializers.CharField(trim_whitespace=False)
+
+    def validate_current_password(self, value):
+        if not self.context['request'].user.check_password(value):
+            raise serializers.ValidationError('Parola actuală este greșită.')
+        return value
+
+    def validate_new_password(self, value):
+        try:
+            validate_password(value, user=self.context['request'].user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(list(error.messages)) from error
+        return value

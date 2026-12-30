@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import selectors, services
-from .permissions import IsHouseholdAdminOrReadOnly
+from .permissions import IsHouseholdAdminOrReadOnly, IsHouseholdMember
 from .serializers import (
     HouseholdDetailSerializer,
     HouseholdMemberSerializer,
@@ -61,3 +61,11 @@ class MakeAdminView(APIView):
         )
         services.make_admin(member=member)
         return Response(HouseholdMemberSerializer(member).data)
+
+
+class HouseholdLeaveView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def post(self, request):
+        services.leave_household(user=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)

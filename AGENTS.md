@@ -106,8 +106,8 @@ our-money/
 │   │   ├── selectors.py      # household_members() — membrii gospodăriei, ordonați
 │   │   ├── serializers.py    # creare, alăturare, gospodăria curentă cu membrii
 │   │   ├── services.py       # create_household() — admin; join_household() — user;
-│   │   │                     #   make_admin(), update_household()
-│   │   ├── views.py          # creare, alăturare, gospodăria curentă (GET, PATCH), promovare la admin
+│   │   │                     #   make_admin(), update_household(), leave_household() (nu ultimul membru / singurul admin)
+│   │   ├── views.py          # creare, alăturare, gospodăria curentă (GET, PATCH), promovare la admin, ieșire
 │   │   ├── urls.py           # rutele /api/v1/households/
 │   │   ├── permissions.py    # IsHouseholdMember, IsHouseholdAdmin, IsHouseholdAdminOrReadOnly
 │   │   ├── signals.py        # la ștergerea gospodăriei, membrii își pierd rolul
@@ -115,9 +115,10 @@ our-money/
 │   └── users/                # Utilizatori și autentificare
 │       ├── models.py         # User: id UUID, role admin/user sau gol (cont nou), household (opțional)
 │       ├── serializers.py    # validare signup/login, formatul userului
-│       ├── services.py       # register_user(); issue_token() / revoke_token() — token-ul clientului mobil
+│       ├── services.py       # register_user(); issue_token() / revoke_token() — token-ul clientului mobil;
+│       │                     #   change_password() (revocă token-ul mobil)
 │       ├── validators.py     # validator de parolă cu mesaje în română
-│       ├── views.py          # csrf, signup, login, logout, me; token/login, token/logout (client mobil)
+│       ├── views.py          # csrf, signup, login, logout, me, password; token/login, token/logout (client mobil)
 │       ├── urls.py           # rutele /api/v1/auth/
 │       └── tests/            # teste pytest: API de autentificare (sesiune și token), model, validator
 ├── frontend/                 # Aplicația React + TypeScript (Vite)
@@ -125,10 +126,10 @@ our-money/
 │   ├── package.json          # Dependențe + scripturi (dev, build, lint, format)
 │   └── src/
 │       ├── main.tsx          # Punctul de intrare
-│       ├── App.tsx           # Rutele: /login, /signup (nelogați); /start (logați fără rol); restul (cu rol), în Layout; /settings doar admin, cu sub-rute (nomenclatoare, template-uri, rapoarte)
+│       ├── App.tsx           # Rutele: /login, /signup (nelogați); /start (logați fără rol); restul (cu rol), în Layout, inclusiv /account; /settings doar admin, cu sub-rute (nomenclatoare, template-uri, rapoarte)
 │       ├── index.css         # Variabilele de design (culori, font) + stiluri globale
 │       ├── auth/             # Contextul de autentificare (user, login, logout, refreshUser) + paznicii (RequireAuth, RequireRole, RequireNoRole, RedirectIfAuthenticated)
-│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, PageLoader, Avatar, Button, TextField, Select, Modal)
+│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, Logo, PageLoader, Avatar, Button, TextField, PasswordField, Select, Modal)
 │       ├── categories/       # Modalul de adăugare / editare a unei categorii
 │       ├── subcategories/    # Modalul de adăugare / editare a unei subcategorii
 │       ├── income_sources/   # Modalul de adăugare / editare a unei surse de venit
@@ -138,30 +139,44 @@ our-money/
 │       │                     #   eticheta „Datorie”, popup-ul „Datorii deschise” (întoarcere, anulare), capul de coloană sortabil
 │       ├── incomes/          # Modalurile venitului: adăugare / editare, confirmarea ștergerii
 │       ├── savings/          # Popup-ul Economii (sold + operațiuni, doar admin) și modalurile operațiunii
-│       ├── households/       # Modalurile gospodăriei: creare, alăturare, redenumire, promovare la admin
-│       ├── pages/            # O componentă per pagină (Home, Start, Expenses, Incomes, Settings, Login, Signup, Status, NotFound);
+│       ├── households/       # Modalurile gospodăriei: creare, alăturare, redenumire, promovare la admin, ieșire
+│       ├── account/          # Contul meu: formularul de schimbare a parolei
+│       ├── pages/            # O componentă per pagină (Home, Start, Expenses, Incomes, Account, Settings, Login, Signup, Status, NotFound);
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
-├── mobile/                   # Aplicația mobilă Android (Flutter / Dart); felia 0: login, tab-uri, Acasă minimă
+├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă, cheltuieli, venituri, datorii, economii, cont
 │   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,
-│   │                         #   logging, intl, flutter_localizations, material_ui) + fontul Manrope
+│   │                         #   logging, intl, flutter_localizations, material_ui, url_launcher) + fontul Manrope
 │   ├── analysis_options.yaml # Reguli de lint (flutter_lints)
 │   ├── lib/
 │   │   ├── main.dart         # Punctul de intrare: logging, ProviderScope, OurMoneyApp
 │   │   ├── app.dart          # MaterialApp.router (tema, limba română)
-│   │   ├── router.dart       # Rutele (/splash, /login, /finish-on-web, /home) și redirect-ul după starea de autentificare
+│   │   ├── routes.dart       # Adresele ecranelor (Routes)
+│   │   ├── router.dart       # Rutele (login, tab-urile Acasă / Cheltuieli / Venituri / Mai mult, formularele) și redirect-ul după starea de autentificare
 │   │   ├── core/             # Comun: config.dart (adresa API), logging.dart, theme.dart (culori, font);
-│   │   │                     #   api/ (clientul dio cu token + ApiException), storage/ (token-ul în stocarea securizată)
+│   │   │                     #   api/ (clientul dio cu token, ApiException, sendRequest), storage/ (token-ul securizat),
+│   │   │                     #   format/ (sume ca text, luni și date în română), open_link.dart (link în browser),
+│   │   │                     #   state/ (luna comună), widgets/ (piese de UI comune), forms/ (validatori)
 │   │   └── features/
 │   │       ├── auth/         # data/ (User, AuthApi: login, logout, me) + application/ (AuthController — cine e logat)
 │   │       │                 #   + presentation/ (ecranele splash, login, „finalizează pe site”)
+│   │       ├── expenses/     # data/ (Expense, ExpensesApi) + application/ (luna aleasă, lista pe lună, salvare / ștergere)
+│   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
+│   │       ├── debts/        # data/ (OpenDebt, DebtsApi) + application/ (datoriile deschise, întoarcere, anulare)
+│   │       │                 #   + presentation/ (ecranul „Datorii deschise”, foaia de întoarcere)
+│   │       ├── incomes/      # data/ (Income, IncomesApi) + application/ (lista pe lună, salvare / ștergere)
+│   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
+│   │       ├── savings/      # data/ (SavingsEntry, SavingsApi) + application/ (soldul și operațiunile; doar admin)
+│   │       │                 #   + presentation/ (ecranul Economii, formularul operațiunii)
+│   │       ├── account/      # Tab-ul „Mai mult”: contul, schimbarea parolei, ieșirea din gospodărie și din cont
+│   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, surse de venit, membrii gospodăriei
 │   │       ├── home/         # presentation/ — ecranul Acasă și formatarea lui (data, textul admin / user)
 │   │       └── shell/        # AppShell — bara de tab-uri de jos
-│   ├── test/                 # Teste Flutter (user, api_exception, redirect, auth_controller, home_format)
+│   ├── test/                 # Teste Flutter (modele, ApiException, redirect, AuthController, formatări, cheltuieli, interceptor)
 │   ├── assets/fonts/         # Manrope (400–800, fișiere statice) + licența OFL.txt
 │   └── android/              # Proiectul Android gazdă: Application ID com.ourmoney.our_money,
-│                             #   numele „Our Money”; HTTP necriptat permis doar în debug
+│                             #   numele „Our Money”, iconul (logo-ul, inclusiv adaptiv); HTTP necriptat permis doar în debug
 ├── .github/workflows/
 │   └── deploy.yml            # La push pe main: migrări pe Neon + `vercel deploy --prod`
 ├── .ai-factory/              # Context AI Factory (descriere, arhitectură, reguli, roadmap)
@@ -190,8 +205,8 @@ our-money/
 | `ourmoney/core/views.py` | Endpoint-ul `GET /api/v1/health/` |
 | `ourmoney/users/models.py` | Modelul de utilizator (`AUTH_USER_MODEL = 'users.User'`) |
 | `ourmoney/households/models.py` | Modelul `Household` și generarea codului de invitație |
-| `ourmoney/users/views.py` | API-ul de autentificare `/api/v1/auth/` (csrf, signup, login, logout, me; token/login, token/logout pentru clientul mobil) |
-| `ourmoney/households/views.py` | API-ul gospodăriilor `/api/v1/households/` (creare, alăturare, gospodăria curentă, redenumire, promovare la admin) |
+| `ourmoney/users/views.py` | API-ul de autentificare `/api/v1/auth/` (csrf, signup, login, logout, me, schimbarea parolei; token/login, token/logout pentru clientul mobil) |
+| `ourmoney/households/views.py` | API-ul gospodăriilor `/api/v1/households/` (creare, alăturare, gospodăria curentă, redenumire, promovare la admin, ieșire) |
 | `ourmoney/categories/views.py` | API-ul categoriilor `/api/v1/categories/` (listă, adăugare, editare) |
 | `ourmoney/subcategories/views.py` | API-ul subcategoriilor `/api/v1/categories/<id>/subcategories/` (listă, adăugare), `/api/v1/subcategories/<id>/` (editare) |
 | `ourmoney/income_sources/views.py` | API-ul surselor de venit `/api/v1/income-sources/` (listă, adăugare, editare) |

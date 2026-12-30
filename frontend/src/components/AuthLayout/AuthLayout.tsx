@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import styles from './AuthLayout.module.css'
+import Logo from '../Logo/Logo'
 
 type AuthLayoutProps = {
   title: string
@@ -19,7 +20,7 @@ export default function AuthLayout({
     <div className={styles.page}>
       <section className={styles.brand}>
         <div className={styles.logo}>
-          <span className={styles.logoMark}>OM</span>
+          <Logo size={36} />
           Our Money
         </div>
         <div className={styles.tagline}>
