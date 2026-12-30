@@ -106,8 +106,8 @@ our-money/
 │   │   ├── selectors.py      # household_members() — membrii gospodăriei, ordonați
 │   │   ├── serializers.py    # creare, alăturare, gospodăria curentă cu membrii
 │   │   ├── services.py       # create_household() — admin; join_household() — user;
-│   │   │                     #   make_admin(), update_household()
-│   │   ├── views.py          # creare, alăturare, gospodăria curentă (GET, PATCH), promovare la admin
+│   │   │                     #   make_admin(), update_household(), leave_household() (nu ultimul membru / singurul admin)
+│   │   ├── views.py          # creare, alăturare, gospodăria curentă (GET, PATCH), promovare la admin, ieșire
 │   │   ├── urls.py           # rutele /api/v1/households/
 │   │   ├── permissions.py    # IsHouseholdMember, IsHouseholdAdmin, IsHouseholdAdminOrReadOnly
 │   │   ├── signals.py        # la ștergerea gospodăriei, membrii își pierd rolul
@@ -115,9 +115,10 @@ our-money/
 │   └── users/                # Utilizatori și autentificare
 │       ├── models.py         # User: id UUID, role admin/user sau gol (cont nou), household (opțional)
 │       ├── serializers.py    # validare signup/login, formatul userului
-│       ├── services.py       # register_user(); issue_token() / revoke_token() — token-ul clientului mobil
+│       ├── services.py       # register_user(); issue_token() / revoke_token() — token-ul clientului mobil;
+│       │                     #   change_password() (revocă token-ul mobil)
 │       ├── validators.py     # validator de parolă cu mesaje în română
-│       ├── views.py          # csrf, signup, login, logout, me; token/login, token/logout (client mobil)
+│       ├── views.py          # csrf, signup, login, logout, me, password; token/login, token/logout (client mobil)
 │       ├── urls.py           # rutele /api/v1/auth/
 │       └── tests/            # teste pytest: API de autentificare (sesiune și token), model, validator
 ├── frontend/                 # Aplicația React + TypeScript (Vite)
@@ -202,8 +203,8 @@ our-money/
 | `ourmoney/core/views.py` | Endpoint-ul `GET /api/v1/health/` |
 | `ourmoney/users/models.py` | Modelul de utilizator (`AUTH_USER_MODEL = 'users.User'`) |
 | `ourmoney/households/models.py` | Modelul `Household` și generarea codului de invitație |
-| `ourmoney/users/views.py` | API-ul de autentificare `/api/v1/auth/` (csrf, signup, login, logout, me; token/login, token/logout pentru clientul mobil) |
-| `ourmoney/households/views.py` | API-ul gospodăriilor `/api/v1/households/` (creare, alăturare, gospodăria curentă, redenumire, promovare la admin) |
+| `ourmoney/users/views.py` | API-ul de autentificare `/api/v1/auth/` (csrf, signup, login, logout, me, schimbarea parolei; token/login, token/logout pentru clientul mobil) |
+| `ourmoney/households/views.py` | API-ul gospodăriilor `/api/v1/households/` (creare, alăturare, gospodăria curentă, redenumire, promovare la admin, ieșire) |
 | `ourmoney/categories/views.py` | API-ul categoriilor `/api/v1/categories/` (listă, adăugare, editare) |
 | `ourmoney/subcategories/views.py` | API-ul subcategoriilor `/api/v1/categories/<id>/subcategories/` (listă, adăugare), `/api/v1/subcategories/<id>/` (editare) |
 | `ourmoney/income_sources/views.py` | API-ul surselor de venit `/api/v1/income-sources/` (listă, adăugare, editare) |

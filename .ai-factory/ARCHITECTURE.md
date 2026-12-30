@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-28 (felia 4, partea 2) — aplicația mobilă: ecranul Economii (doar admin, din tab-ul
+> Ultima actualizare: 2026-12-30 — backend: schimbarea parolei (`auth/password/`, revocă token-ul mobil; pe telefon
+> emite unul nou, pe web păstrează sesiunea curentă) și ieșirea din gospodărie (`households/leave/`).
+> Anterior (2026-12-28, felia 4, partea 2) — aplicația mobilă: ecranul Economii (doar admin, din tab-ul
 > Venituri), formularul operațiunii (Depunere / Retragere) cu ștergere, protecția rutelor pentru non-admin.
 > Anterior (2026-12-28, felia 4, partea 1) — aplicația mobilă: datele și starea economiilor
 > (SavingsEntry cu sumă cu semn, SavingsOverview, SavingsApi, SavingsActions).
@@ -286,12 +288,15 @@ our-money/
 │   │   ├── services.py            # create_household(): creează gospodăria, userul devine admin (atomic);
 │   │   │                          #   join_household(): userul intră în gospodărie cu rolul user;
 │   │   │                          #   make_admin(): user → admin (deja admin → ValidationError);
-│   │   │                          #   update_household(): schimbă numele
+│   │   │                          #   update_household(): schimbă numele;
+│   │   │                          #   leave_household(): userul iese (household = null, role = ''); refuz dacă e
+│   │   │                          #   ultimul membru sau singurul admin (atomic, select_for_update); datele rămân
 │   │   ├── views.py               # HouseholdCreateView (POST), HouseholdJoinView (POST),
-│   │   │                          #   CurrentHouseholdView (GET membri, PATCH admin), MakeAdminView (POST)
+│   │   │                          #   CurrentHouseholdView (GET membri, PATCH admin), MakeAdminView (POST),
+│   │   │                          #   HouseholdLeaveView (POST, IsHouseholdMember)
 │   │   ├── urls.py                # '' (household-create), 'join/' (household-join), 'current/'
 │   │   │                          #   (household-current), 'current/members/<uuid:pk>/make-admin/'
-│   │   │                          #   (household-member-make-admin)
+│   │   │                          #   (household-member-make-admin), 'leave/' (household-leave)
 │   │   ├── permissions.py         # IsHouseholdMember; IsHouseholdAdmin (doar adminul, și la citire);
 │   │   │                          #   IsHouseholdAdminOrReadOnly (membrii citesc, adminul scrie) — folosite
 │   │   │                          #   de API-urile datelor gospodăriei
@@ -301,24 +306,31 @@ our-money/
 │   │   └── tests/
 │   │       ├── test_models.py     # formatul codului, unicitate, legătura cu userii, ștergerea
 │   │       ├── test_api.py        # creare, validarea numelui, user deja în gospodărie, auth, CSRF, /me/
-│   │       └── test_current_api.py # gospodăria curentă: citire, redenumire, promovare, permisiuni, izolare
+│   │       ├── test_current_api.py # gospodăria curentă: citire, redenumire, promovare, permisiuni, izolare
+│   │       └── test_leave_api.py  # ieșirea: user, admin cu alt admin, singurul admin, ultimul membru, datele rămân
 │   └── users/                     # Utilizatori și autentificare
 │       ├── models.py              # User (AbstractUser): id UUID, role admin/user/'' (implicit '' = fără rol),
 │       │                          #   household (FK opțional, SET_NULL, related_name='members'), is_admin;
 │       │                          #   CustomUserManager fără comportament propriu (referit de migrația 0001)
-│       ├── serializers.py         # UserSerializer (ieșire, cu household), SignupSerializer, LoginSerializer
+│       ├── serializers.py         # UserSerializer (ieșire, cu household), SignupSerializer, LoginSerializer,
+│       │                          #   PasswordChangeSerializer (parola actuală verificată, cea nouă cu validatorii)
 │       ├── services.py            # register_user(); issue_token() (get_or_create — un token per user),
-│       │                          #   revoke_token(); loghează user.id, niciodată cheia token-ului
+│       │                          #   revoke_token(); change_password() (set_password + șterge token-ul mobil,
+│       │                          #   atomic); loghează user.id, niciodată cheia token-ului sau parola
 │       ├── validators.py          # MinimumLengthValidator cu mesaje în română
 │       ├── views.py               # CsrfView, SignupView, LoginView, LogoutView, MeView;
 │       │                          #   TokenLoginView (fără autentificare → fără CSRF, refolosește LoginSerializer,
 │       │                          #   întoarce {token, user}, nu creează sesiune), TokenLogoutView (doar
-│       │                          #   TokenAuthentication, șterge request.auth)
-│       ├── urls.py                # csrf/, signup/, login/, logout/, me/, token/login/, token/logout/
+│       │                          #   TokenAuthentication, șterge request.auth); PasswordChangeView (clasele
+│       │                          #   implicite: sesiune + CSRF sau token; cu token → token nou în răspuns,
+│       │                          #   cu sesiune → update_session_auth_hash)
+│       ├── urls.py                # csrf/, signup/, login/, logout/, me/, token/login/, token/logout/, password/
 │       ├── migrations/            # 0001_initial (tabelul users_user), 0002_optional_role, 0003_user_household
 │       └── tests/
 │           ├── test_auth_api.py   # csrf, signup, login, logout, me, CSRF obligatoriu, durata sesiunii
 │           ├── test_token_auth_api.py # login / logout pe token, fără CSRF, /me/ și izolarea cu token, 401 vs 403
+│           ├── test_password_api.py # schimbarea parolei: web (sesiune păstrată, altele închise, CSRF), mobil
+│           │                       #   (token nou, cel vechi respins), parolă greșită / slabă, neautentificat
 │           ├── test_models.py     # rolul implicit, superuser fără rol, is_admin, id UUID
 │           └── test_validators.py # mesajul de parolă în română
 ├── frontend/                      # Aplicația React + TypeScript (Vite)
@@ -712,9 +724,11 @@ rolul (signal-ul `pre_delete` din `households/signals.py`, care rulează la oric
 | GET | `/api/v1/auth/me/` | autentificat (sesiune sau token) | `200` userul curent; `403` fără sesiune / token |
 | POST | `/api/v1/auth/token/login/` | public, fără CSRF (client mobil) | `200 {token, user}` — același token la fiecare login; `400` date greșite. Nu creează sesiune |
 | POST | `/api/v1/auth/token/logout/` | doar token | `204`, token-ul e șters; `401` fără token valid |
+| POST | `/api/v1/auth/password/` | logat (sesiune cu CSRF sau token) | corp `{current_password, new_password}`; `200 {}` pe web (sesiunea curentă rămâne, celelalte se închid) sau `200 {token}` pe mobil (token nou); token-ul mobil vechi se șterge mereu; `400` parola actuală greșită (sub `current_password`) / parola nouă invalidă (sub `new_password`); `403` neautentificat |
 | POST | `/api/v1/households/` | autentificat, cu CSRF | `201 {id, name, invite_code}` — userul devine `admin` al gospodăriei; `400` nume invalid sau userul are deja gospodărie |
 | GET | `/api/v1/households/current/` | membru al gospodăriei | `200 {id, name, invite_code, members: [{id, username, first_name, last_name, role}]}` — `invite_code` doar pentru admin (altfel `null`); membrii: adminii primii, apoi după username; `403` fără gospodărie |
 | PATCH | `/api/v1/households/current/` | admin, cu CSRF | corp `{name}`; `200` gospodăria (aceeași formă ca la GET); `400` nume invalid (sub `name`); `403` membru |
+| POST | `/api/v1/households/leave/` | membru al gospodăriei (cu CSRF pe web) | fără corp; `204`, userul rămâne fără gospodărie și fără rol (datele lui rămân în gospodărie); `400 {non_field_errors}` dacă e ultimul membru sau singurul admin; `403` fără gospodărie |
 | POST | `/api/v1/households/current/members/<id>/make-admin/` | admin, cu CSRF | fără corp; `200` membrul cu `role: "admin"`; `400 {non_field_errors}` membrul este deja admin; `404` membrul altei gospodării. Rolul admin nu se poate retrage |
 | POST | `/api/v1/households/join/` | autentificat, cu CSRF | corp `{invite_code}` (acceptat cu litere mici, fără cratimă, cu spații); `200 {id, name}` — userul devine `user` al gospodăriei; `400` cod invalid (sub `invite_code`) sau userul are deja gospodărie |
 | GET | `/api/v1/categories/` | membru al gospodăriei | `200 [{id, name, is_active}]` — doar categoriile gospodăriei userului, după nume; `403` fără gospodărie |

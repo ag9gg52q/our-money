@@ -1,17 +1,23 @@
 import logging
 
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.authentication import TokenAuthentication
+from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
-from .serializers import LoginSerializer, SignupSerializer, UserSerializer
+from .serializers import (
+    LoginSerializer,
+    PasswordChangeSerializer,
+    SignupSerializer,
+    UserSerializer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -82,3 +88,29 @@ class TokenLogoutView(APIView):
     def post(self, request):
         services.revoke_token(token=request.auth)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordChangeView(APIView):
+    """Schimbarea parolei, pentru web (sesiune + CSRF) și pentru aplicația mobilă (token).
+
+    Token-ul mobil vechi se șterge mereu. Dacă cererea vine chiar de pe telefon, acesta primește un
+    token nou și rămâne logat; pe web, sesiunea curentă rămâne validă, iar celelalte se închid.
+    """
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(data=request.data, context={'request': request})
+        if not serializer.is_valid():
+            if 'current_password' in serializer.errors:
+                logger.warning(
+                    'Schimbare de parolă refuzată pentru utilizatorul %s: parola actuală greșită.',
+                    request.user.id,
+                )
+            raise ValidationError(serializer.errors)
+
+        user = request.user
+        services.change_password(user=user, new_password=serializer.validated_data['new_password'])
+        if isinstance(request.auth, Token):
+            token = services.issue_token(user=user)
+            return Response({'token': token.key})
+        update_session_auth_hash(request, user)
+        return Response({})

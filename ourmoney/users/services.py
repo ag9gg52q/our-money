@@ -1,5 +1,6 @@
 import logging
 
+from django.db import transaction
 from rest_framework.authtoken.models import Token
 
 from .models import User
@@ -30,3 +31,16 @@ def revoke_token(*, token):
     user_id = token.user_id
     token.delete()
     logger.info('Token revocat pentru utilizatorul %s.', user_id)
+
+
+@transaction.atomic
+def change_password(*, user, new_password):
+    """Schimbă parola și șterge token-ul mobil: un telefon pierdut nu mai are acces."""
+    user.set_password(new_password)
+    user.save(update_fields=['password'])
+    deleted, _ = Token.objects.filter(user=user).delete()
+    logger.info(
+        'Parolă schimbată pentru utilizatorul %s%s.',
+        user.id,
+        ' (token mobil revocat)' if deleted else '',
+    )

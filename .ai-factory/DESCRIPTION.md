@@ -46,7 +46,8 @@ Planul de implementare este în `.ai-factory/ROADMAP.md`.
 - **Conturi și roluri** — înregistrare, autentificare; rolurile `admin` (gestionează setările de
   sistem) și `user` (cheltuieli și venituri).
 - **Gospodării** — un user creează o gospodărie (devine admin) sau se alătură uneia cu un cod de
-  invitație (devine user); fiecare user face parte din cel mult o gospodărie.
+  invitație (devine user); fiecare user face parte din cel mult o gospodărie. Un membru poate ieși din
+  gospodărie (datele lui rămân în ea), cu excepția ultimului membru și a singurului administrator.
 - **Cheltuieli** — dată, persoană, categorie, subcategorie, sumă, magazin, notă, link la bon (opțional); listă cu filtre.
   Datorii: o parte dintr-o cheltuială poate fi datorată de un membru sau de cineva din afară; la întoarcere
   cheltuiala inițială rămâne neschimbată: plătitorul primește un venit din sursa „Datorie” (creată
@@ -75,7 +76,8 @@ Planul de implementare este în `.ai-factory/ROADMAP.md`.
   flutter_secure_storage (token), url_launcher (linkul bonului în browser), fontul Manrope; distribuită privat ca APK; deocamdată: login pe token, ecranul „finalizează pe site” pentru contul fără gospodărie, un ecran Acasă minim, cheltuielile și veniturile (lista lunii comune cu total, adăugare, editare, ștergere), datoriile (în formularul cheltuielii; lista celor deschise cu întoarcere și anulare), economiile (doar admin: sold, operațiuni, adăugare, editare, ștergere) — fără template-uri și filtre; tab-ul Mai mult e „În curând”
 - **Autentificare:** sesiune Django (cookie `sessionid` + CSRF) pentru web; token DRF
   (`rest_framework.authtoken`, endpoint-urile `auth/token/login/` și `auth/token/logout/`) pentru
-  clientul mobil; model de utilizator propriu cu rol
+  clientul mobil; model de utilizator propriu cu rol; schimbarea parolei (`auth/password/`) revocă token-ul
+  mobil (telefon pierdut)
 - **Calitate cod:** Ruff (backend), ESLint + Prettier (frontend)
 - **Teste:** pytest + pytest-django
 - **Integrări:** import CSV extrase bancare; sursă de cursuri valutare (de stabilit)
