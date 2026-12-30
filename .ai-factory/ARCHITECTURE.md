@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-30 — logo-ul aplicației (portofel sub un acoperiș auriu, pe fundal verde): favicon
+> Ultima actualizare: 2026-12-30 — pregătirea APK-ului de release: INTERNET în manifestul principal, adresa API
+> implicită = serverul public în release, semnarea din `android/key.properties` (în afara git-ului).
+> Anterior (2026-12-30) — logo-ul aplicației (portofel sub un acoperiș auriu, pe fundal verde): favicon
 > (SVG + PNG, apple-touch-icon) și componenta Logo în antet / la login pe web; iconul aplicației Android (legacy + adaptiv).
 > Anterior (2026-12-30) — mobil: tab-ul „Mai mult” (contul, „Schimbă parola”, „Ieși din gospodărie”,
 > „Ieși din cont”); schimbarea parolei salvează token-ul nou primit de la server.
@@ -550,7 +552,8 @@ our-money/
 │   │   │                          #   peste tab-uri; resolveRedirect() — funcție pură, testată; refreshListenable
 │   │   │                          #   legat de authControllerProvider; log FINE pentru fiecare redirect
 │   │   ├── core/
-│   │   │   ├── config.dart        # AppConfig: apiBaseUrl (--dart-define API_BASE_URL, implicit http://10.0.2.2:8000), apiPrefix /api/v1/
+│   │   │   ├── config.dart        # AppConfig: apiBaseUrl (--dart-define API_BASE_URL; altfel https://our--money.vercel.app
+│   │   │   │                      #   în release și http://10.0.2.2:8000 în debug), apiPrefix /api/v1/
 │   │   │   ├── logging.dart       # setupLogging(): toate nivelurile în debug, INFO+ în release; fără secrete în loguri
 │   │   │   ├── theme.dart         # AppColors (culorile web-ului), appRadius, buildAppTheme() (Material 3, Manrope)
 │   │   │   ├── open_link.dart     # openExternalLink(): deschide un link http(s) în browser, mesaj dacă nu se poate;
@@ -703,9 +706,12 @@ our-money/
 │   │                              #   schimbarea parolei, ieșirea)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
-│       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter
+│       ├── key.properties.example # Modelul pentru key.properties (keystore-ul de release + parolele; fișierul real e ignorat)
+│       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter;
+│       │                          #   semnarea release din key.properties (fără el: cheia de debug)
 │       └── app/src/
-│           ├── main/AndroidManifest.xml   # android:label „Our Money”; <queries> pentru VIEW http / https (url_launcher)
+│           ├── main/AndroidManifest.xml   # INTERNET (singura permisiune); android:label „Our Money”; <queries> pentru
+│           │                              #   VIEW http / https (url_launcher)
 │           ├── main/res/mipmap-*/         # ic_launcher.png (logo-ul, 48–192 px) + ic_launcher_foreground.png (portofelul cu
 │           │                              #   acoperiș, 108–432 px); mipmap-anydpi-v26/ic_launcher.xml = icon adaptiv
 │           │                              #   (fundal @color/ic_launcher_background #0E6B5C + foreground)
