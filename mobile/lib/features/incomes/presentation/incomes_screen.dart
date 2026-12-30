@@ -12,6 +12,7 @@ import '../../../core/widgets/month_header.dart';
 import '../../../core/widgets/status_views.dart';
 import '../../../core/widgets/total_card.dart';
 import '../../../routes.dart';
+import '../../auth/application/auth_controller.dart';
 import '../application/incomes_providers.dart';
 import '../data/income.dart';
 
@@ -70,7 +71,10 @@ class _IncomeListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Ca pe web: Economiile sunt doar pentru admin.
+    final isAdmin = ref.watch(authControllerProvider).value?.isAdmin ?? false;
     final children = <Widget>[
+      if (isAdmin) ...[const _SavingsButton(), const SizedBox(height: 12)],
       TotalCard(
         label: 'Total venituri',
         total: list.total,
@@ -189,6 +193,27 @@ class _IncomeRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Butonul „Economii” (doar pentru admin).
+class _SavingsButton extends StatelessWidget {
+  const _SavingsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(44),
+        backgroundColor: AppColors.surface,
+      ),
+      onPressed: () {
+        _log.fine('Deschid economiile');
+        context.push(Routes.savings);
+      },
+      icon: const Icon(Icons.savings_outlined),
+      label: const Text('Economii'),
     );
   }
 }

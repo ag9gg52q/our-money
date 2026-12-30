@@ -180,21 +180,21 @@ Fiecare commit actualizează documentația de context. Înainte de fiecare commi
 
 ### Faza 2: Navigare și ecrane
 
-- [ ] Task 3: Rutele și butonul din Venituri (depinde de 2)
+- [x] Task 3: Rutele și butonul din Venituri (depinde de 2)
   - `routes.dart` / `router.dart`: `/savings`, `/saving/new`, `/saving/edit` (operațiunea prin `extra`; lipsă →
     `/savings`), peste tab-uri; pe toate, un `redirect` la nivel de rută: user fără rol de admin → `/incomes`
     (funcție pură `savingsRedirect(User?, location)`, testabilă).
   - `incomes_screen.dart`: sub antetul lunii, butonul „Economii” doar pentru admin (`user.isAdmin`).
   - Logging: FINE la deschidere și la redirect-ul unui non-admin.
 
-- [ ] Task 4: Ecranul Economii (depinde de 3)
+- [x] Task 4: Ecranul Economii (depinde de 3)
   - `features/savings/presentation/savings_screen.dart` („Economii”): cardul „Sold economii” (soldul, „Depuneri X ·
     Retrageri Y” cu retragerile fără semn), titlul „Operațiuni”, rânduri (tip, dată · persoană, nota pe max. 2
     rânduri, suma cu „+” verde / „−” roșu), apăsare → editare; buton „+” „Adaugă operațiune”; tragere pentru
     reîncărcare; stări încărcare / eroare / gol („Nu există încă nicio operațiune.”).
   - Logging: FINE la afișare (numărul operațiunilor).
 
-- [ ] Task 5: Formularul operațiunii și ștergerea (depinde de 4)
+- [x] Task 5: Formularul operațiunii și ștergerea (depinde de 4)
   - `features/savings/presentation/savings_entry_form_screen.dart` („Operațiune nouă” / „Editează operațiunea”):
     Tip (`SegmentedButton` Depunere / Retragere; la editare pornește din semnul sumei), Sumă (lei, fără semn,
     validare ca la cheltuieli), Data (implicit azi), Persoană (implicit userul, dacă e membru; + persoana curentă la
@@ -205,7 +205,7 @@ Fiecare commit actualizează documentația de context. Înainte de fiecare commi
 
 ### Faza 3: Teste, verificare și documentație
 
-- [ ] Task 6: Teste Flutter (depinde de 1–5)
+- [x] Task 6: Teste Flutter (depinde de 1–5)
   - `savings_entry_test.dart` (`fromJson`, `isWithdrawal` / `absoluteAmount`, `toJson` cu semnul din tip,
     `SavingsOverview`), `savings_providers_test.dart` (API fals: salvarea / ștergerea reîncarcă lista, luna rămâne),
     `savings_screens_test.dart` (widget: sold + rezumat, rânduri verde / roșu, listă goală, formular nou cu validare,
@@ -213,7 +213,7 @@ Fiecare commit actualizează documentația de context. Înainte de fiecare commi
     `incomes_screens_test.dart` (+ butonul „Economii” doar pentru admin), `redirect_test.dart` (+ `savingsRedirect`).
   - Verificare: `flutter test`, `flutter analyze`, `dart format --set-exit-if-changed lib test`.
 
-- [ ] Task 7: Verificare manuală pe emulator și documentația finală (depinde de 6)
+- [x] Task 7: Verificare manuală pe emulator și documentația finală (depinde de 6)
   - Pe emulator, cu Django local: ca admin — butonul „Economii” în Venituri; soldul și lista ca pe web; depunere;
     retragere; retragere peste sold (eroarea); editare (schimbarea tipului); ștergere (inclusiv una care ar face
     soldul negativ); ca user simplu (`test`, după alăturarea la gospodărie) — butonul lipsește.

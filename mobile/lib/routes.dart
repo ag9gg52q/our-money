@@ -21,4 +21,11 @@ abstract final class Routes {
 
   /// Lista datoriilor deschise (din tab-ul Cheltuieli), peste tab-uri.
   static const debts = '/debts';
+
+  /// Economiile (doar admin, din tab-ul Venituri), peste tab-uri.
+  static const savings = '/savings';
+  static const savingsEntryNew = '/saving/new';
+
+  /// Operațiunea de editat vine prin `extra`.
+  static const savingsEntryEdit = '/saving/edit';
 }

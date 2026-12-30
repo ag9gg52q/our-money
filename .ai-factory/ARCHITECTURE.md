@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-28 (felia 4, partea 1) — aplicația mobilă: datele și starea economiilor
+> Ultima actualizare: 2026-12-28 (felia 4, partea 2) — aplicația mobilă: ecranul Economii (doar admin, din tab-ul
+> Venituri), formularul operațiunii (Depunere / Retragere) cu ștergere, protecția rutelor pentru non-admin.
+> Anterior (2026-12-28, felia 4, partea 1) — aplicația mobilă: datele și starea economiilor
 > (SavingsEntry cu sumă cu semn, SavingsOverview, SavingsApi, SavingsActions).
 > Anterior (2026-12-28, felia 3, partea 2) — aplicația mobilă: ecranul „Datorii deschise” (din tab-ul
 > Cheltuieli, cu numărul lor), întoarcerea (foaie de jos) și anularea, datoriile în formularul cheltuielii.
@@ -59,6 +61,8 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
   economii, template-uri sau filtre), într-o bară de tab-uri jos (Acasă, Cheltuieli, Venituri active;
   Mai mult — „În curând”). Luna aleasă e comună celor două tab-uri. Datoriile: în formularul cheltuielii
   (membru sau nume din afară, sumă) și în ecranul „Datorii deschise” (din Cheltuieli), cu întoarcere și anulare.
+  Economiile (doar admin, din Venituri): soldul, depunerile / retragerile și operațiunile, cu adăugare, editare,
+  ștergere.
   Sumele rămân text în formatul API-ului (fără `double`). Navigarea e
   centralizată în `router.dart`: funcția pură `resolveRedirect()` alege ecranul din starea de autentificare
   (se verifică / eroare → splash; nelogat → login; fără rol → „finalizează pe site”; cu rol → Acasă), iar
@@ -504,12 +508,13 @@ our-money/
 │   │   ├── main.dart              # Pornirea: setupLogging(), log cu adresa API, ProviderScope → OurMoneyApp
 │   │   ├── app.dart               # MaterialApp.router: tema, limba română, routerConfig din routerProvider
 │   │   ├── routes.dart            # Routes: adresele ecranelor (/splash, /login, /finish-on-web, /home, /expenses,
-│   │   │                          #   /expense/new, /expense/edit, /incomes, /income/new, /income/edit, /debts) —
-│   │   │                          #   importat de ecrane fără tot router-ul
+│   │   │                          #   /expense/new, /expense/edit, /incomes, /income/new, /income/edit, /debts,
+│   │   │                          #   /savings, /saving/new, /saving/edit) — importat de ecrane fără tot router-ul
 │   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web; StatefulShellRoute.indexedStack
 │   │   │                          #   cu AppShell și ramurile /home, /expenses, /incomes (fiecare tab își păstrează
 │   │   │                          #   starea); formularele /expense/… și /income/… (elementul prin `extra`, altfel → lista)
-│   │   │                          #   și /debts, peste tab-uri
+│   │   │                          #   și /debts, /savings, /saving/… peste tab-uri; savingsRedirect() — funcție pură:
+│   │   │                          #   un non-admin pe rutele economiilor → /incomes
 │   │   │                          #   peste tab-uri; resolveRedirect() — funcție pură, testată; refreshListenable
 │   │   │                          #   legat de authControllerProvider; log FINE pentru fiecare redirect
 │   │   ├── core/
@@ -610,7 +615,8 @@ our-money/
 │   │       │   │   └── incomes_providers.dart # monthIncomesProvider (family pe lună, autoDispose, fără retry),
 │   │       │   │                              #   IncomeActions.save / delete (invalidează și selectează luna comună)
 │   │       │   └── presentation/
-│   │       │       ├── incomes_screen.dart    # tab-ul Venituri: MonthHeader, TotalCard, rânduri pe zile (sursa,
+│   │       │       ├── incomes_screen.dart    # tab-ul Venituri: MonthHeader, butonul „Economii” (doar admin), TotalCard,
+│   │       │       │                          #   rânduri pe zile (sursa,
 │   │       │       │                          #   persoana, nota, suma cu „+” verde), reîncărcare, stări, buton „+”
 │   │       │       ├── income_form_screen.dart # adăugare / editare: dată, sursă (active + curenta), persoană
 │   │       │       │                          #   (implicit userul), notă, sumă; ștergere cu confirmarea web-ului
@@ -627,9 +633,16 @@ our-money/
 │   │       │   │   │                      #   SavingsOverview (operațiuni, sold, depuneri, retrageri), SavingsKind,
 │   │       │   │   │                      #   signedAmount() (semnul din tip, pe text), SavingsEntryInput
 │   │       │   │   └── savings_api.dart   # SavingsApi: fetch (savings/), create, update (PATCH), delete
-│   │       │   └── application/
-│   │       │       └── savings_providers.dart # savingsProvider (autoDispose, fără retry), SavingsActions.save / delete
-│   │       │                                  #   (reîncarcă doar economiile)
+│   │       │   ├── application/
+│   │       │   │   └── savings_providers.dart # savingsProvider (autoDispose, fără retry), SavingsActions.save / delete
+│   │       │   │                              #   (reîncarcă doar economiile)
+│   │       │   └── presentation/
+│   │       │       ├── savings_screen.dart    # „Economii”: „Sold economii”, „Depuneri X · Retrageri Y”, „Operațiuni” (tip,
+│   │       │       │                          #   dată · persoană, notă, suma + verde / − roșu), reîncărcare, gol, „+”
+│   │       │       ├── savings_entry_form_screen.dart # „Operațiune nouă” / „Editează operațiunea”: SegmentedButton Depunere /
+│   │       │       │                          #   Retragere (din semn la editare), sumă fără semn, dată, persoană, notă;
+│   │       │       │                          #   ștergere cu textul web-ului
+│   │       │       └── savings_form_logic.dart # savingsFormFields
 │   │       ├── home/
 │   │       │   └── presentation/
 │   │       │       ├── home_screen.dart     # Acasă: data, „Bună ziua, …”, gospodăria, „Adaugă cheltuială” și
@@ -643,7 +656,7 @@ our-money/
 │   │                              #   validators, expenses_screens (teste de widget: listă, formular, ștergere),
 │   │                              #   income, incomes_providers (luna comună), incomes_screens (teste de widget),
 │   │                              #   open_debt, debt_errors, debts_providers, open_debts_screen (widget),
-│   │                              #   savings_entry, savings_providers
+│   │                              #   savings_entry, savings_providers, savings_screens (widget)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

@@ -16,6 +16,9 @@ import 'features/home/presentation/home_screen.dart';
 import 'features/incomes/data/income.dart';
 import 'features/incomes/presentation/income_form_screen.dart';
 import 'features/incomes/presentation/incomes_screen.dart';
+import 'features/savings/data/savings_entry.dart';
+import 'features/savings/presentation/savings_entry_form_screen.dart';
+import 'features/savings/presentation/savings_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'routes.dart';
 
@@ -39,6 +42,19 @@ String? resolveRedirect(AsyncValue<User?> auth, String location) {
     target = location;
   }
   return target == location ? null : target;
+}
+
+const _savingsRoutes = {
+  Routes.savings,
+  Routes.savingsEntryNew,
+  Routes.savingsEntryEdit,
+};
+
+/// Economiile sunt doar pentru admin (serverul răspunde 403 altfel): un alt user care ajunge
+/// totuși pe o rută a lor e trimis înapoi la Venituri. `null` = rămâne.
+String? savingsRedirect(User? user, String location) {
+  if (!_savingsRoutes.contains(location)) return null;
+  return (user?.isAdmin ?? false) ? null : Routes.incomes;
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -128,6 +144,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OpenDebtsScreen(),
       ),
       GoRoute(
+        path: Routes.savings,
+        redirect: (context, state) => _guardSavings(authState, state),
+        builder: (context, state) => const SavingsScreen(),
+      ),
+      GoRoute(
+        path: Routes.savingsEntryNew,
+        redirect: (context, state) => _guardSavings(authState, state),
+        builder: (context, state) => const SavingsEntryFormScreen(),
+      ),
+      GoRoute(
+        path: Routes.savingsEntryEdit,
+        redirect: (context, state) {
+          final guard = _guardSavings(authState, state);
+          if (guard != null) return guard;
+          if (state.extra is SavingsEntry) return null;
+          _log.fine(
+            '${Routes.savingsEntryEdit} fără operațiune → ${Routes.savings}',
+          );
+          return Routes.savings;
+        },
+        builder: (context, state) =>
+            SavingsEntryFormScreen(entry: state.extra! as SavingsEntry),
+      ),
+      GoRoute(
         path: Routes.incomeNew,
         builder: (context, state) => const IncomeFormScreen(),
       ),
@@ -144,6 +184,19 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+String? _guardSavings(
+  ValueNotifier<AsyncValue<User?>> authState,
+  GoRouterState state,
+) {
+  final target = savingsRedirect(authState.value.value, state.matchedLocation);
+  if (target != null) {
+    _log.fine(
+      '${state.matchedLocation} → $target (economiile sunt doar pentru admin)',
+    );
+  }
+  return target;
+}
 
 String _describe(AsyncValue<User?> auth) {
   if (auth.isLoading) return 'se verifică sesiunea';

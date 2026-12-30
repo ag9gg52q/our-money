@@ -13,18 +13,22 @@ import 'package:our_money/features/incomes/presentation/incomes_screen.dart';
 import 'package:our_money/features/lookups/application/lookups_providers.dart';
 import 'package:our_money/features/lookups/data/lookups.dart';
 
-const _user = User(
+User _user(String role) => User(
   id: 'u-1',
   username: 'ana',
   email: '',
   firstName: '',
   lastName: '',
-  role: 'admin',
+  role: role,
 );
 
 class _FakeAuth extends AuthController {
+  _FakeAuth(this.role);
+
+  final String role;
+
   @override
-  Future<User?> build() async => _user;
+  Future<User?> build() async => _user(role);
 }
 
 Income _income(
@@ -44,10 +48,14 @@ Income _income(
   incomeSourceName: sourceName,
 );
 
-Widget _app(Widget child, {List<Income> incomes = const []}) {
+Widget _app(
+  Widget child, {
+  List<Income> incomes = const [],
+  String role = 'admin',
+}) {
   return ProviderScope(
     overrides: [
-      authControllerProvider.overrideWith(_FakeAuth.new),
+      authControllerProvider.overrideWith(() => _FakeAuth(role)),
       monthIncomesProvider(YearMonth.current()).overrideWith(
         (ref) async => IncomeList(incomes: incomes, total: '10800.00'),
       ),
@@ -159,5 +167,17 @@ void main() {
     await tester.tap(find.text('Anulează'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('adminul vede butonul „Economii”', (tester) async {
+    await tester.pumpWidget(_app(const IncomesScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Economii'), findsOneWidget);
+  });
+
+  testWidgets('userul simplu nu vede butonul „Economii”', (tester) async {
+    await tester.pumpWidget(_app(const IncomesScreen(), role: 'user'));
+    await tester.pumpAndSettle();
+    expect(find.text('Economii'), findsNothing);
   });
 }

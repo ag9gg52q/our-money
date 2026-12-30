@@ -108,4 +108,34 @@ void main() {
       expect(resolveRedirect(const AsyncData(_withRole), Routes.home), isNull);
     });
   });
+
+  group('economiile sunt doar pentru admin', () {
+    const admin = User(
+      id: 'u-3',
+      username: 'ana',
+      email: '',
+      firstName: '',
+      lastName: '',
+      role: 'admin',
+    );
+
+    test('adminul rămâne pe rutele economiilor', () {
+      for (final location in [
+        Routes.savings,
+        Routes.savingsEntryNew,
+        Routes.savingsEntryEdit,
+      ]) {
+        expect(savingsRedirect(admin, location), isNull);
+      }
+    });
+
+    test('userul simplu e trimis la Venituri', () {
+      expect(savingsRedirect(_withRole, Routes.savings), Routes.incomes);
+      expect(savingsRedirect(null, Routes.savingsEntryNew), Routes.incomes);
+    });
+
+    test('celelalte rute nu sunt atinse', () {
+      expect(savingsRedirect(_withRole, Routes.incomes), isNull);
+    });
+  });
 }
