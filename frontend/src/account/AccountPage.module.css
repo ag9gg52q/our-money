@@ -46,6 +46,24 @@
   font-weight: 700;
 }
 
+.text {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.link {
+  align-self: flex-start;
+  color: var(--color-accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.link:hover {
+  color: var(--color-accent-hover);
+}
+
 .form {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,7 @@
 import ChangePasswordForm from '../account/ChangePasswordForm'
 import styles from '../account/AccountPage.module.css'
 import { useAuth } from '../auth/useAuth'
+import { MOBILE_APP_URL } from '../utils/mobileApp'
 
 export default function AccountPage() {
   const { user } = useAuth()
@@ -43,6 +44,23 @@ export default function AccountPage() {
           Schimbă parola
         </h2>
         <ChangePasswordForm />
+      </section>
+
+      <section className={styles.card} aria-labelledby="account-mobile">
+        <h2 id="account-mobile" className={styles.cardTitle}>
+          Aplicația mobilă
+        </h2>
+        <p className={styles.text}>
+          Adaugă cheltuieli și venituri direct de pe telefonul Android.
+        </p>
+        <a
+          href={MOBILE_APP_URL}
+          target="_blank"
+          rel="noreferrer"
+          className={styles.link}
+        >
+          Descarcă aplicația
+        </a>
       </section>
     </div>
   )
