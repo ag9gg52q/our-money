@@ -6,6 +6,7 @@ abstract final class Routes {
   static const home = '/home';
   static const expenses = '/expenses';
   static const incomes = '/incomes';
+  static const more = '/more';
 
   /// Formularele se deschid peste bara de tab-uri (sunt în afara shell-ului), cu `push`,
   /// ca „Înapoi” să ducă la tab-ul de unde ai pornit (Acasă sau Cheltuieli).
@@ -28,4 +29,7 @@ abstract final class Routes {
 
   /// Operațiunea de editat vine prin `extra`.
   static const savingsEntryEdit = '/saving/edit';
+
+  /// Schimbarea parolei (din tab-ul „Mai mult”), peste tab-uri.
+  static const changePassword = '/account/password';
 }

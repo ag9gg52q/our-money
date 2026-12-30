@@ -129,7 +129,7 @@ our-money/
 │       ├── App.tsx           # Rutele: /login, /signup (nelogați); /start (logați fără rol); restul (cu rol), în Layout, inclusiv /account; /settings doar admin, cu sub-rute (nomenclatoare, template-uri, rapoarte)
 │       ├── index.css         # Variabilele de design (culori, font) + stiluri globale
 │       ├── auth/             # Contextul de autentificare (user, login, logout, refreshUser) + paznicii (RequireAuth, RequireRole, RequireNoRole, RedirectIfAuthenticated)
-│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, PageLoader, Avatar, Button, TextField, Select, Modal)
+│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, PageLoader, Avatar, Button, TextField, PasswordField, Select, Modal)
 │       ├── categories/       # Modalul de adăugare / editare a unei categorii
 │       ├── subcategories/    # Modalul de adăugare / editare a unei subcategorii
 │       ├── income_sources/   # Modalul de adăugare / editare a unei surse de venit
@@ -145,7 +145,7 @@ our-money/
 │       │                     #   settings/ — sub-paginile Setărilor sistem (Categorii, Subcategorii, Surse de venit, Gospodărie, Template-uri)
 │       ├── utils/            # Formatarea sumelor și datelor (format.ts), lucrul cu lunile (months.ts)
 │       └── api/              # client.ts (apiFetch + CSRF) și funcțiile per endpoint
-├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă, cheltuieli, venituri, datorii, economii
+├── mobile/                   # Aplicația mobilă Android (Flutter / Dart): login, tab-uri, Acasă, cheltuieli, venituri, datorii, economii, cont
 │   ├── pubspec.yaml          # Dependențe (flutter_riverpod, go_router, dio, flutter_secure_storage,
 │   │                         #   logging, intl, flutter_localizations, material_ui, url_launcher) + fontul Manrope
 │   ├── analysis_options.yaml # Reguli de lint (flutter_lints)
@@ -153,7 +153,7 @@ our-money/
 │   │   ├── main.dart         # Punctul de intrare: logging, ProviderScope, OurMoneyApp
 │   │   ├── app.dart          # MaterialApp.router (tema, limba română)
 │   │   ├── routes.dart       # Adresele ecranelor (Routes)
-│   │   ├── router.dart       # Rutele (login, tab-urile Acasă / Cheltuieli / Venituri, formularele) și redirect-ul după starea de autentificare
+│   │   ├── router.dart       # Rutele (login, tab-urile Acasă / Cheltuieli / Venituri / Mai mult, formularele) și redirect-ul după starea de autentificare
 │   │   ├── core/             # Comun: config.dart (adresa API), logging.dart, theme.dart (culori, font);
 │   │   │                     #   api/ (clientul dio cu token, ApiException, sendRequest), storage/ (token-ul securizat),
 │   │   │                     #   format/ (sume ca text, luni și date în română), open_link.dart (link în browser),
@@ -169,6 +169,7 @@ our-money/
 │   │       │                 #   + presentation/ (lista lunii, formularul de adăugare / editare cu ștergere)
 │   │       ├── savings/      # data/ (SavingsEntry, SavingsApi) + application/ (soldul și operațiunile; doar admin)
 │   │       │                 #   + presentation/ (ecranul Economii, formularul operațiunii)
+│   │       ├── account/      # Tab-ul „Mai mult”: contul, schimbarea parolei, ieșirea din gospodărie și din cont
 │   │       ├── lookups/      # Listele pentru formulare: categorii, subcategorii, surse de venit, membrii gospodăriei
 │   │       ├── home/         # presentation/ — ecranul Acasă și formatarea lui (data, textul admin / user)
 │   │       └── shell/        # AppShell — bara de tab-uri de jos

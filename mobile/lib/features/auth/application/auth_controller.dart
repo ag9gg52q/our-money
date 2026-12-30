@@ -66,6 +66,29 @@ class AuthController extends AsyncNotifier<User?> {
     state = const AsyncData(null);
   }
 
+  /// Schimbă parola și salvează token-ul nou primit de la server: telefonul rămâne logat,
+  /// iar orice alt dispozitiv cu token-ul vechi e delogat.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final token = await ref
+          .read(authApiProvider)
+          .changePassword(
+            currentPassword: currentPassword,
+            newPassword: newPassword,
+          );
+      if (token != null) await ref.read(tokenStorageProvider).save(token);
+      _log.info('Parolă schimbată pentru userul ${state.value?.id}.');
+    } on ApiException catch (error) {
+      _log.warning(
+        'Schimbarea parolei a eșuat (${error.statusCode}): ${error.message}',
+      );
+      rethrow;
+    }
+  }
+
   bool _recheckInProgress = false;
 
   /// Re-verifică sesiunea după un 401 / 403 pe un endpoint de date; dă logout doar dacă și

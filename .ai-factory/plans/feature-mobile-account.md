@@ -210,7 +210,7 @@ Fiecare commit actualizează documentația de context. Înainte de commit: backe
 
 ### Faza 3: Mobil
 
-- [ ] Task 4: Datele și starea contului (depinde de 1–2)
+- [x] Task 4: Datele și starea contului (depinde de 1–2)
   - `features/auth/data/auth_api.dart`: `changePassword({current, new})` → `String?` (token-ul nou).
   - `features/account/data/account_api.dart`: `leaveHousehold()` (`POST households/leave/`).
   - `AuthController`: `changePassword(...)` (salvează token-ul nou primit; starea rămâne logată);
@@ -218,7 +218,7 @@ Fiecare commit actualizează documentația de context. Înainte de commit: backe
     router-ul trimite la „Finalizează pe site”).
   - Logging: INFO la parolă schimbată / ieșire (id user, fără parole); WARNING la eșec.
 
-- [ ] Task 5: Tab-ul „Mai mult” (depinde de 4)
+- [x] Task 5: Tab-ul „Mai mult” (depinde de 4)
   - `router.dart`: a patra ramură `/more` în `StatefulShellRoute`; `app_shell.dart`: tab-ul „Mai mult” activ (fără
     „În curând”).
   - `features/account/presentation/more_screen.dart`: cardul contului (nume, utilizator, gospodăria, rolul),
@@ -226,7 +226,7 @@ Fiecare commit actualizează documentația de context. Înainte de commit: backe
     `SnackBar` / dialog), „Ieși din cont” (logout, cu confirmare).
   - Logging: FINE la afișare / alegeri, INFO la logout.
 
-- [ ] Task 6: Ecranul „Schimbă parola” (depinde de 5)
+- [x] Task 6: Ecranul „Schimbă parola” (depinde de 5)
   - `features/account/presentation/change_password_screen.dart` (rută peste tab-uri): parola actuală, parola nouă,
     confirmarea (cu afișare / ascundere), validare locală (obligatorii, „Parolele nu coincid.”), erorile serverului
     sub câmpuri / în bandă, „Salvează” cu încărcare → `SnackBar` „Parola a fost schimbată.” + înapoi.
@@ -234,12 +234,12 @@ Fiecare commit actualizează documentația de context. Înainte de commit: backe
 
 ### Faza 4: Teste, verificare și documentație
 
-- [ ] Task 7: Teste Flutter (depinde de 4–6)
+- [x] Task 7: Teste Flutter (depinde de 4–6)
   - `auth_controller_test.dart` (+ `changePassword` salvează token-ul nou; `leaveHousehold` duce la user fără rol),
     `account_screens_test.dart` (widget: cardul contului, cele trei acțiuni, validarea „Parolele nu coincid.”,
     dialogurile de confirmare), `redirect_test.dart` (+ `/more`, `/account/password`).
 
-- [ ] Task 8: Verificare manuală și documentația finală (depinde de 7)
+- [x] Task 8: Verificare manuală și documentația finală (depinde de 7)
   - Web: schimbarea parolei (greșită / slabă / bună; rămâi logat; telefonul cu token-ul vechi e delogat); ieșirea
     (user simplu → `/start`; adminul unic → mesaj; ultimul membru → mesaj).
   - Mobil: tab-ul „Mai mult”; schimbarea parolei (rămâi logat; login-ul pe web cu parola nouă); ieșirea din

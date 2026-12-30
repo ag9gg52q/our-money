@@ -92,6 +92,8 @@ void main() {
         Routes.incomeNew,
         Routes.incomeEdit,
         Routes.debts,
+        Routes.more,
+        Routes.changePassword,
       ]) {
         expect(resolveRedirect(const AsyncData(_withRole), location), isNull);
       }

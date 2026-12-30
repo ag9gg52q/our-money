@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'features/account/presentation/change_password_screen.dart';
+import 'features/account/presentation/more_screen.dart';
 import 'features/auth/application/auth_controller.dart';
 import 'features/auth/data/user.dart';
 import 'features/auth/presentation/finish_on_web_screen.dart';
@@ -120,7 +122,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.more,
+                builder: (context, state) => const MoreScreen(),
+              ),
+            ],
+          ),
         ],
+      ),
+      GoRoute(
+        path: Routes.changePassword,
+        builder: (context, state) => const ChangePasswordScreen(),
       ),
       GoRoute(
         path: Routes.expenseNew,

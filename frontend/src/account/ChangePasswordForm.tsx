@@ -3,7 +3,7 @@ import { type SubmitEvent, useState } from 'react'
 import { changePassword } from '../api/auth'
 import { getErrorMessage } from '../api/client'
 import Button from '../components/Button/Button'
-import TextField from '../components/TextField/TextField'
+import PasswordField from '../components/PasswordField/PasswordField'
 import styles from './AccountPage.module.css'
 
 const MISMATCH = 'Parolele nu coincid.'
@@ -73,25 +73,22 @@ export default function ChangePasswordForm() {
           autentificarea.
         </p>
       )}
-      <TextField
+      <PasswordField
         label="Parola actuală"
-        type="password"
         autoComplete="current-password"
         value={current}
         onChange={(event) => setCurrent(event.target.value)}
         error={currentError}
       />
-      <TextField
+      <PasswordField
         label="Parola nouă"
-        type="password"
         autoComplete="new-password"
         value={next}
         onChange={(event) => setNext(event.target.value)}
         error={nextError}
       />
-      <TextField
+      <PasswordField
         label="Confirmă parola nouă"
-        type="password"
         autoComplete="new-password"
         value={confirmation}
         onChange={(event) => setConfirmation(event.target.value)}

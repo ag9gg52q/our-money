@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-30 — web: pagina „Contul meu” (`/account`, din numele din antet) cu datele contului și
+> Ultima actualizare: 2026-12-30 — mobil: tab-ul „Mai mult” (contul, „Schimbă parola”, „Ieși din gospodărie”,
+> „Ieși din cont”); schimbarea parolei salvează token-ul nou primit de la server.
+> Anterior (2026-12-30) — web: pagina „Contul meu” (`/account`, din numele din antet) cu datele contului și
 > schimbarea parolei; ieșirea din gospodărie în Setări sistem → Gospodărie (doar admin).
 > Anterior (2026-12-30) — backend: schimbarea parolei (`auth/password/`, revocă token-ul mobil; pe telefon
 > emite unul nou, pe web păstrează sesiunea curentă) și ieșirea din gospodărie (`households/leave/`).
@@ -62,8 +64,9 @@ Proiectul are trei aplicații independente; frontend-ul și aplicația mobilă c
   fără setările de sistem). Are deocamdată: login, ecranul „finalizează pe site” pentru contul fără
   gospodărie, un ecran Acasă minim (data, salutul, gospodăria, „Adaugă cheltuială”, „Adaugă venit”, „Ieși”) și
   tab-urile Cheltuieli și Venituri (lista lunii cu total, grupată pe zile; adăugare, editare, ștergere — fără
-  economii, template-uri sau filtre), într-o bară de tab-uri jos (Acasă, Cheltuieli, Venituri active;
-  Mai mult — „În curând”). Luna aleasă e comună celor două tab-uri. Datoriile: în formularul cheltuielii
+  economii, template-uri sau filtre), într-o bară de tab-uri jos (Acasă, Cheltuieli, Venituri, Mai mult).
+  Luna aleasă e comună celor două tab-uri. „Mai mult”: cardul contului, schimbarea parolei (telefonul primește
+  un token nou și rămâne logat), ieșirea din gospodărie, ieșirea din cont. Datoriile: în formularul cheltuielii
   (membru sau nume din afară, sumă) și în ecranul „Datorii deschise” (din Cheltuieli), cu întoarcere și anulare.
   Economiile (doar admin, din Venituri): soldul, depunerile / retragerile și operațiunile, cu adăugare, editare,
   ștergere.
@@ -369,6 +372,7 @@ our-money/
 │       │   │                      #   (colțurile rămân rotunjite); Escape-ul unui modal deschis peste el e ignorat
 │       │   ├── PageLoader/        # „Se încarcă...” cât timp se verifică sesiunea
 │       │   ├── AuthLayout/        # Cadrul paginilor de autentificare (panou de brand + formular)
+│       │   ├── PasswordField/     # Câmp de parolă (aspectul TextField) cu ochiul care arată / ascunde textul
 │       │   ├── Avatar/            # Cerc cu inițiala (sau poza, prin imageUrl), culoare după nume, tooltip cu numele
 │       │   ├── Button/            # Buton primary / secondary / danger (CSS Module)
 │       │   ├── Select/            # Dropdown propriu (combobox + listbox): etichetă, listă stilizată,
@@ -449,7 +453,8 @@ our-money/
 │       │   │                            #   (ultimul membru / singurul admin) în modal
 │       │   └── HouseholdForm.module.css # Stiluri comune formularelor și modalurilor de gospodărie
 │       ├── account/
-│       │   ├── ChangePasswordForm.tsx   # Parola actuală, nouă, confirmarea („Parolele nu coincid.” local); erorile serverului
+│       │   ├── ChangePasswordForm.tsx   # Parola actuală, nouă, confirmarea (PasswordField, fiecare cu ochiul lui;
+│       │   │                            #   „Parolele nu coincid.” local); erorile serverului
 │       │   │                            #   sub câmpuri; mesaj de succes
 │       │   └── AccountPage.module.css   # Stilurile paginii „Contul meu”
 │       ├── pages/
@@ -532,9 +537,10 @@ our-money/
 │   │   ├── app.dart               # MaterialApp.router: tema, limba română, routerConfig din routerProvider
 │   │   ├── routes.dart            # Routes: adresele ecranelor (/splash, /login, /finish-on-web, /home, /expenses,
 │   │   │                          #   /expense/new, /expense/edit, /incomes, /income/new, /income/edit, /debts,
-│   │   │                          #   /savings, /saving/new, /saving/edit) — importat de ecrane fără tot router-ul
+│   │   │                          #   /savings, /saving/new, /saving/edit, /more, /account/password) — importat de
+│   │   │                          #   ecrane fără tot router-ul
 │   │   ├── router.dart            # routerProvider (GoRouter): /splash, /login, /finish-on-web; StatefulShellRoute.indexedStack
-│   │   │                          #   cu AppShell și ramurile /home, /expenses, /incomes (fiecare tab își păstrează
+│   │   │                          #   cu AppShell și ramurile /home, /expenses, /incomes, /more (fiecare tab își păstrează
 │   │   │                          #   starea); formularele /expense/… și /income/… (elementul prin `extra`, altfel → lista)
 │   │   │                          #   și /debts, /savings, /saving/… peste tab-uri; savingsRedirect() — funcție pură:
 │   │   │                          #   un non-admin pe rutele economiilor → /incomes
@@ -555,6 +561,7 @@ our-money/
 │   │   │   │   ├── month_header.dart  # MonthHeader: ‹ Decembrie 2026 ›, legat de selectedMonthProvider
 │   │   │   │   ├── total_card.dart    # TotalCard: eticheta, suma, numărul de elemente
 │   │   │   │   ├── status_views.dart  # ErrorView („Reîncearcă”), EmptyView, DayHeader, DayCard, groupByDay()
+│   │   │   │   ├── password_field.dart # PasswordFormField: câmp de parolă cu propriul ochi (arată / ascunde)
 │   │   │   │   └── form_parts.dart    # ChoiceOption, ChoiceField (dropdown), DateField + pickFormDate(), ErrorBanner,
 │   │   │   │                          #   InfoNote, SaveButton, confirmAction() (dialog generic) / confirmDelete()
 │   │   │   ├── format/
@@ -581,7 +588,7 @@ our-money/
 │   │       │   ├── data/
 │   │       │   │   ├── user.dart      # User (id, username, email, firstName, lastName, role?, household?; hasRole,
 │   │       │   │   │                  #   isAdmin, displayName) și Household (id, name, inviteCode?) cu fromJson
-│   │       │   │   └── auth_api.dart  # AuthApi: login() → (token, user), logout(), fetchMe(); authApiProvider
+│   │       │   │   └── auth_api.dart  # AuthApi: login() → (token, user), logout(), changePassword() → token nou, fetchMe(); authApiProvider
 │   │       │   ├── application/
 │   │       │   │   └── auth_controller.dart # AuthController (AsyncNotifier<User?>): build() verifică token-ul salvat
 │   │       │   │                            #   (401/403 → șterge token-ul; rețea → eroare, token păstrat), login(),
@@ -650,6 +657,16 @@ our-money/
 │   │       │   │                          #   households/current/ → membri)
 │   │       │   └── application/           # lookups_providers.dart: categoriesProvider, subcategoriesProvider,
 │   │       │                              #   incomeSourcesProvider, membersProvider
+│   │       ├── account/
+│   │       │   ├── data/account_api.dart  # AccountApi.leaveHousehold() (households/leave/)
+│   │       │   ├── application/account_actions.dart # AccountActions.leaveHousehold() → invalidează authControllerProvider
+│   │       │   │                          #   (fără rol → „Finalizează pe site”)
+│   │       │   └── presentation/
+│   │       │       ├── more_screen.dart   # tab-ul „Mai mult”: cardul contului (nume, utilizator, gospodăria · rolul);
+│   │       │       │                      #   „Schimbă parola”, „Ieși din gospodărie” (confirmAction; refuzul serverului ca
+│   │       │       │                      #   SnackBar), „Ieși din cont” (confirmare → logout)
+│   │       │       └── change_password_screen.dart # parola actuală / nouă / confirmarea (PasswordFormField, ochi pe fiecare,
+│   │       │                                       #   validatePasswordConfirmation), erorile serverului, SnackBar + înapoi
 │   │       ├── savings/                   # Economiile (doar admin)
 │   │       │   ├── data/
 │   │       │   │   ├── savings_entry.dart # SavingsEntry (sumă cu semn: > 0 depunere, < 0 retragere; kind, absoluteAmount),
@@ -672,14 +689,15 @@ our-money/
 │   │       │       │                        #   „Adaugă venit” (deschid formularele), „Ieși”
 │   │       │       └── home_format.dart     # formatHomeDate() („miercuri, 23 decembrie”), homeIntro() (admin / user)
 │   │       └── shell/
-│   │           └── app_shell.dart           # Scaffold cu NavigationBar legat de StatefulNavigationShell: Acasă și
-│   │                                        #   Cheltuieli, Venituri active (goBranch), Mai mult „În curând”
+│   │           └── app_shell.dart           # Scaffold cu NavigationBar legat de StatefulNavigationShell: Acasă,
+│   │                                        #   Cheltuieli, Venituri, Mai mult (goBranch)
 │   ├── test/                      # Teste Flutter: user, api_exception, redirect, auth_controller (cu fake-uri), home_format,
 │   │                              #   money, months, expense, expenses_providers (API fals), api_client_auth (adaptor HTTP fals),
 │   │                              #   validators, expenses_screens (teste de widget: listă, formular, ștergere),
 │   │                              #   income, incomes_providers (luna comună), incomes_screens (teste de widget),
 │   │                              #   open_debt, debt_errors, debts_providers, open_debts_screen (widget),
-│   │                              #   savings_entry, savings_providers, savings_screens (widget)
+│   │                              #   savings_entry, savings_providers, savings_screens (widget), account (Mai mult,
+│   │                              #   schimbarea parolei, ieșirea)
 │   ├── assets/fonts/              # Manrope-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf + OFL.txt
 │   └── android/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter

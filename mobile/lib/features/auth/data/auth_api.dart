@@ -31,6 +31,24 @@ class AuthApi {
     await sendRequest(() => _dio.post<void>('auth/token/logout/'));
   }
 
+  /// Schimbă parola. Serverul șterge token-ul vechi și întoarce unul nou pentru acest
+  /// telefon (care rămâne logat); `null` dacă răspunsul nu conține token.
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await sendRequest(
+      () => _dio.post<Map<String, dynamic>>(
+        'auth/password/',
+        data: {
+          'current_password': currentPassword,
+          'new_password': newPassword,
+        },
+      ),
+    );
+    return response.data?['token'] as String?;
+  }
+
   Future<User> fetchMe() async {
     final response = await sendRequest(
       () => _dio.get<Map<String, dynamic>>('auth/me/'),
