@@ -129,7 +129,7 @@ our-money/
 │       ├── App.tsx           # Rutele: /login, /signup (nelogați); /start (logați fără rol); restul (cu rol), în Layout, inclusiv /account; /settings doar admin, cu sub-rute (nomenclatoare, template-uri, rapoarte)
 │       ├── index.css         # Variabilele de design (culori, font) + stiluri globale
 │       ├── auth/             # Contextul de autentificare (user, login, logout, refreshUser) + paznicii (RequireAuth, RequireRole, RequireNoRole, RedirectIfAuthenticated)
-│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, PageLoader, Avatar, Button, TextField, PasswordField, Select, Modal)
+│       ├── components/       # Componente reutilizabile (Layout, AuthLayout, Logo, PageLoader, Avatar, Button, TextField, PasswordField, Select, Modal)
 │       ├── categories/       # Modalul de adăugare / editare a unei categorii
 │       ├── subcategories/    # Modalul de adăugare / editare a unei subcategorii
 │       ├── income_sources/   # Modalul de adăugare / editare a unei surse de venit
@@ -176,7 +176,7 @@ our-money/
 │   ├── test/                 # Teste Flutter (modele, ApiException, redirect, AuthController, formatări, cheltuieli, interceptor)
 │   ├── assets/fonts/         # Manrope (400–800, fișiere statice) + licența OFL.txt
 │   └── android/              # Proiectul Android gazdă: Application ID com.ourmoney.our_money,
-│                             #   numele „Our Money”; HTTP necriptat permis doar în debug
+│                             #   numele „Our Money”, iconul (logo-ul, inclusiv adaptiv); HTTP necriptat permis doar în debug
 ├── .github/workflows/
 │   └── deploy.yml            # La push pe main: migrări pe Neon + `vercel deploy --prod`
 ├── .ai-factory/              # Context AI Factory (descriere, arhitectură, reguli, roadmap)

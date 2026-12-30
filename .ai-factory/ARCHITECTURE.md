@@ -2,7 +2,9 @@
 
 > Acest document descrie **starea curentă** a proiectului. Se actualizează în același commit cu orice
 > schimbare de structură (aplicație nouă, modul nou, dependență nouă, mutare de fișiere).
-> Ultima actualizare: 2026-12-30 — mobil: tab-ul „Mai mult” (contul, „Schimbă parola”, „Ieși din gospodărie”,
+> Ultima actualizare: 2026-12-30 — logo-ul aplicației (portofel sub un acoperiș auriu, pe fundal verde): favicon
+> (SVG + PNG, apple-touch-icon) și componenta Logo în antet / la login pe web; iconul aplicației Android (legacy + adaptiv).
+> Anterior (2026-12-30) — mobil: tab-ul „Mai mult” (contul, „Schimbă parola”, „Ieși din gospodărie”,
 > „Ieși din cont”); schimbarea parolei salvează token-ul nou primit de la server.
 > Anterior (2026-12-30) — web: pagina „Contul meu” (`/account`, din numele din antet) cu datele contului și
 > schimbarea parolei; ieșirea din gospodărie în Setări sistem → Gospodărie (doar admin).
@@ -339,13 +341,13 @@ our-money/
 │           ├── test_models.py     # rolul implicit, superuser fără rol, is_admin, id UUID
 │           └── test_validators.py # mesajul de parolă în română
 ├── frontend/                      # Aplicația React + TypeScript (Vite)
-│   ├── index.html                 # Pagina HTML unică (<div id="root">)
+│   ├── index.html                 # Pagina HTML unică (<div id="root">); favicon SVG + PNG 32, apple-touch-icon, theme-color
 │   ├── vite.config.ts             # Plugin React + proxy /api → http://127.0.0.1:8000 (changeOrigin: false)
 │   ├── package.json               # Dependențe + scripturi: dev, build, lint, format, format:check
 │   ├── eslint.config.js           # ESLint (recommended, TypeScript, react-hooks) + eslint-config-prettier
 │   ├── .prettierrc.json           # Stil: ghilimele simple, fără punct și virgulă
 │   ├── tsconfig*.json             # Configurare TypeScript
-│   ├── public/favicon.svg
+│   ├── public/                    # favicon.svg (logo-ul), favicon-32.png, apple-touch-icon.png (180)
 │   └── src/
 │       ├── main.tsx               # Punctul de intrare: fontul Manrope, index.css, <App /> în StrictMode
 │       ├── App.tsx                # AuthProvider + rutele: RedirectIfAuthenticated → /login, /signup;
@@ -371,7 +373,8 @@ our-money/
 │       │   │                      #   size="wide" (560px) / "large" (640px); conținutul derulează în interior
 │       │   │                      #   (colțurile rămân rotunjite); Escape-ul unui modal deschis peste el e ignorat
 │       │   ├── PageLoader/        # „Se încarcă...” cât timp se verifică sesiunea
-│       │   ├── AuthLayout/        # Cadrul paginilor de autentificare (panou de brand + formular)
+│       │   ├── AuthLayout/        # Cadrul paginilor de autentificare (panou de brand cu Logo + formular)
+│       │   ├── Logo/              # Logo-ul aplicației (portofel sub acoperiș auriu, fundal verde), SVG inline cu `size`
 │       │   ├── PasswordField/     # Câmp de parolă (aspectul TextField) cu ochiul care arată / ascunde textul
 │       │   ├── Avatar/            # Cerc cu inițiala (sau poza, prin imageUrl), culoare după nume, tooltip cu numele
 │       │   ├── Button/            # Buton primary / secondary / danger (CSS Module)
@@ -703,6 +706,9 @@ our-money/
 │       ├── app/build.gradle.kts   # applicationId com.ourmoney.our_money; minSdk / targetSdk / ndkVersion din Flutter
 │       └── app/src/
 │           ├── main/AndroidManifest.xml   # android:label „Our Money”; <queries> pentru VIEW http / https (url_launcher)
+│           ├── main/res/mipmap-*/         # ic_launcher.png (logo-ul, 48–192 px) + ic_launcher_foreground.png (portofelul cu
+│           │                              #   acoperiș, 108–432 px); mipmap-anydpi-v26/ic_launcher.xml = icon adaptiv
+│           │                              #   (fundal @color/ic_launcher_background #0E6B5C + foreground)
 │           └── debug/AndroidManifest.xml  # INTERNET + usesCleartextTraffic="true" — doar în debug
 ├── .github/workflows/deploy.yml   # GitHub Actions: la push pe main → migrări pe Neon + publicare pe Vercel
 ├── .ai-factory/                   # Context AI Factory (descriere, arhitectură, reguli, roadmap)
